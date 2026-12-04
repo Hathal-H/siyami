@@ -2,7 +2,7 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.2.1 — 2026-12-04
+- **Version studied:** v0.2.2 — 2026-12-04
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
@@ -29,6 +29,7 @@
 - No AI coach yet; recipes are static (no images, no portion scaling)
 
 ## Changes
+- v0.2.2: palette changed to 'نعناع ولبن' (mint #17805F/#2BB58A family fasting, coral #FF8C69 eating/success, #EEF7F3 cards); darker mint used for white-text contrast
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
