@@ -1,6 +1,6 @@
 """Regression tests for Siyami. Run: pip install pytest playwright && playwright install chromium && pytest tests"""
 import pathlib, pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 URL = (pathlib.Path(__file__).parent.parent / "index.html").resolve().as_uri()
 
@@ -72,12 +72,12 @@ def open_recipes(page):
 
 def test_recipes_list_shows_all(page):
     open_recipes(page)
-    assert page.locator("#rcards .rcard").count() == 12
+    assert page.locator("#rcards .rcard").count() == 20
 
 def test_recipes_filter_by_category(page):
     open_recipes(page)
     page.click("#rcats button[data-c=snack]")
-    assert page.locator("#rcards .rcard").count() == 2
+    assert page.locator("#rcards .rcard").count() == 4
 
 def test_recipes_search_by_ingredient(page):
     open_recipes(page)
@@ -92,7 +92,7 @@ def test_recipe_detail_and_back(page):
     assert page.locator("#rdet h2").inner_text() == "شوربة عدس"
     assert page.locator("#rdet ol li").count() == 4
     page.click("#rback")
-    assert page.locator("#rcards .rcard").count() == 12
+    assert page.locator("#rcards .rcard").count() == 20
 
 def test_favourites_persist(page):
     open_recipes(page)
@@ -186,3 +186,84 @@ def test_daily_calendar_file(page):
         page.click("#icsDaily")
     txt = pathlib.Path(d.value.path()).read_text(encoding="utf-8")
     assert "RRULE:FREQ=DAILY" in txt and "T193000" in txt
+
+
+def test_stages_follow_elapsed_time(page):
+    assert page.locator("#stages").is_hidden()
+    set_state(page, "s.plan='16';s.start=Date.now()-13*3600e3")
+    assert page.locator("#stages").is_visible()
+    assert "حرق الدهون يزيد" in page.locator("#stgList li.now").inner_text()
+    assert page.locator("#stgList li.past").count() == 3
+
+def test_water_counter_and_goal(page):
+    page.click("#wPlus"); page.click("#wPlus"); page.click("#wPlus"); page.click("#wMinus")
+    assert page.locator("#wN").inner_text() == "٢"
+    assert page.locator("#drops i.on").count() == 2
+    page.fill("#wGoal", "10"); page.dispatch_event("#wGoal", "change")
+    assert "١٠" in page.locator("#wOf").inner_text()
+    page.reload()
+    assert page.locator("#wN").inner_text() == "٢"
+    page.fill("#wGoal", "99"); page.dispatch_event("#wGoal", "change")
+    assert "١٦" in page.locator("#wOf").inner_text()
+
+def test_water_resets_next_day(page):
+    set_state(page, "s.waterLog={'2000-01-01':6}")
+    assert page.locator("#wN").inner_text() == "٠"
+
+def test_water_minus_never_negative(page):
+    assert page.locator("#wMinus").is_disabled()
+    assert page.locator("#wN").inner_text() == "٠"
+
+def test_weekly_report(page):
+    set_state(page, """const H=3600e3,n=Date.now();s.hist=[
+      {s:n-17*H,e:n-H,g:16,h:16},{s:n-41*H,e:n-25*H,g:16,h:16},
+      {s:n-8*24*H-16*H,e:n-8*24*H,g:16,h:16}]""")
+    page.click(".tabs button[data-v=log]")
+    assert page.locator("#wkBars .bar").count() == 7
+    assert "٣٢" in page.locator("#wkSum").inner_text()
+    assert "١٠٠٪" in page.locator("#wkSum").inner_text()
+    assert page.locator("#wkBars .bar i:not(.z)").count() >= 1
+
+def test_backup_export_then_import(page, tmp_path):
+    set_state(page, "s.hist=[{s:1,e:3600001,g:16,h:1}];s.favs=['oats'];s.waterGoal=12")
+    page.click(".tabs button[data-v=log]")
+    with page.expect_download() as d:
+        page.click("#bkExport")
+    f = tmp_path / "b.json"; d.value.save_as(f)
+    page.evaluate("localStorage.clear()"); page.reload(); page.click(".tabs button[data-v=log]")
+    page.set_input_files("#bkFile", str(f))
+    expect(page.locator("#bkDlg")).to_be_visible()
+    expect(page.locator("#bkInfo")).to_contain_text("١ صيام")
+    page.click("#bkYes")
+    assert page.locator("#hist li:not(.empty)").count() == 1
+    page.reload()
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).waterGoal") == 12
+
+def test_backup_cancel_keeps_data(page, tmp_path):
+    f = tmp_path / "b.json"
+    f.write_text('{"app":"siyami","format":1,"data":{"hist":[]}}', encoding="utf-8")
+    set_state(page, "s.hist=[{s:1,e:3600001,g:16,h:1}]")
+    page.click(".tabs button[data-v=log]")
+    page.set_input_files("#bkFile", str(f))
+    expect(page.locator("#bkDlg")).to_be_visible(); page.click("#bkNo")
+    assert page.locator("#hist li:not(.empty)").count() == 1
+
+def test_backup_rejects_wrong_and_bad_files(page, tmp_path):
+    page.click(".tabs button[data-v=log]")
+    for name, body in [("x.json", "{not json"), ("y.json", '{"hello":1}')]:
+        f = tmp_path / name; f.write_text(body, encoding="utf-8")
+        page.evaluate("document.getElementById('bkErr').textContent=''")
+        page.set_input_files("#bkFile", str(f))
+        expect(page.locator("#bkErr")).to_contain_text("نسخة صيامي")
+        assert page.locator("#bkDlg").is_hidden()
+
+def test_backup_import_cleans_bad_values(page, tmp_path):
+    f = tmp_path / "b.json"
+    f.write_text('{"app":"siyami","data":{"hist":[{"s":1,"e":2,"g":16,"h":"<img src=x onerror=alert(1)>"},{"s":1,"e":3600001,"g":16,"h":1}],"favs":["nope","oats"],"plan":"99"}}', encoding="utf-8")
+    page.click(".tabs button[data-v=log]")
+    page.set_input_files("#bkFile", str(f))
+    expect(page.locator("#bkDlg")).to_be_visible(); page.click("#bkYes")
+    assert page.locator("#hist li:not(.empty)").count() == 1
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).favs") == ["oats"]
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).plan") == "16"
+    assert page.errs == []

@@ -69,6 +69,31 @@ h2{font-size:22px;margin:26px 0 10px}
 .tg input{width:22px;height:22px;accent-color:var(--sun);flex:none}
 .wide{width:100%}.dl{flex:1 1 100%;font-size:14px;color:var(--mute)}
 #iftar .rcard{cursor:pointer}
+.stg{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.stg li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--card);color:var(--mute);font-size:14px}
+.stg li b{color:var(--ink);display:block;font-size:15px}
+.stg li .h{flex:none;min-width:58px;font-weight:600}
+.stg li.now{background:light-dark(#fff1ea,#2b1f1a);outline:2px solid var(--sun);color:var(--ink)}
+.stg li.past{opacity:.6}
+.water{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:12px}
+.wtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.water .big{font-size:40px}.wof{color:var(--mute);margin-inline-start:8px}
+.wbtn{display:flex;gap:8px}.water .ghost{background:var(--bg)}.sq{min-width:52px;font-size:24px;padding:0}
+.drops{display:flex;flex-wrap:wrap;gap:6px}
+.drops i{width:22px;height:28px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--line)}
+.drops i.on{background:var(--eat)}
+.week{background:var(--card);border-radius:18px;padding:14px}
+.wsumm{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:15px;margin-bottom:10px}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:150px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:12px;color:var(--mute)}
+.bar span.v{color:var(--ink);font-weight:600}
+.bar i{width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:var(--sun);min-height:3px}
+.bar i.z{background:var(--line)}.bar.today b{color:var(--ink)}
+.bar b{font-weight:400}
+.filebtn{display:flex;align-items:center;justify-content:center;border-radius:14px;min-height:44px;cursor:pointer}
+.dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:20px;z-index:20}
+.dbox{background:var(--bg);border-radius:20px;padding:20px;max-width:380px;width:100%}
+.dbox h3{font-family:Tajawal;font-size:22px;margin:0 0 8px}
 </style>
 <section class="view on" id="v-timer">
  <div class="dial">
@@ -85,10 +110,22 @@ h2{font-size:22px;margin:26px 0 10px}
    <p class="err" id="startErr" role="alert"></p>
   </form>
  </div>
+ <div class="stages" id="stages" hidden>
+  <h2>مراحل الصيام</h2>
+  <ol class="stg" id="stgList"></ol>
+  <p class="hint">معلومات عامة تقريبية، تختلف من شخص لشخص، ومو نصيحة طبية.</p>
+ </div>
  <div id="iftar" hidden>
   <h2>اقتراحات للفطور</h2>
   <p class="hint">ابدأ بشي خفيف، وبعدين الوجبة الرئيسية.</p>
   <div class="rcards" id="iftarCards"></div>
+ </div>
+ <h2>الماي اليوم</h2>
+ <div class="water">
+  <div class="wtop"><div><span class="big num" id="wN">٠</span><span class="wof" id="wOf">من ٨ أكواب</span></div>
+   <div class="wbtn"><button class="ghost sq" id="wMinus" aria-label="شيل كوب">−</button><button class="save sq" id="wPlus" aria-label="ضيف كوب">+</button></div></div>
+  <div class="drops" id="drops" aria-hidden="true"></div>
+  <div class="srow"><label for="wGoal" class="dl">هدفك اليومي (أكواب)</label><input type="number" id="wGoal" min="4" max="16" step="1" inputmode="numeric"></div>
  </div>
  <h2>اختر خطتك</h2>
  <div class="plans" id="plans"></div>
@@ -117,8 +154,28 @@ h2{font-size:22px;margin:26px 0 10px}
 </style>
 <section class="view" id="v-log">
  <div class="stats" id="stats"></div>
+ <h2>هذا الأسبوع</h2>
+ <div class="week">
+  <div class="wsumm" id="wkSum"></div>
+  <div class="bars" id="wkBars"></div>
+ </div>
  <h2>سجل الصيام</h2>
  <ul class="list" id="hist"></ul>
+ <h2>نسخة احتياطية</h2>
+ <div class="rem">
+  <p class="hint" style="margin:0">بياناتك محفوظة بس بهذا المتصفح. صدّرها لملف واحتفظ بيه، وإذا بدّلت الموبايل استوردها.</p>
+  <button class="ghost wide" id="bkExport">صدّر بياناتي لملف</button>
+  <label class="ghost wide filebtn" for="bkFile">استورد من ملف</label>
+  <input type="file" id="bkFile" accept=".json,application/json" hidden>
+  <p class="err" id="bkErr" role="alert"></p>
+ </div>
+ <div class="dlg" id="bkDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+   <h3 id="bkTitle">تستبدل بياناتك؟</h3>
+   <p id="bkInfo"></p>
+   <div class="srow"><button class="save" id="bkYes">إي، استبدلها</button><button class="ghost" id="bkNo">لا</button></div>
+  </div>
+ </div>
 </section>
 
 <style>
@@ -183,7 +240,8 @@ const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(2,'0');
 const KEY='siyami-v1';
-let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00'};
+let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{}};
+const DEF=JSON.stringify(S);
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -201,7 +259,7 @@ $('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function tick(){
  const C=326.7,arc=$('arc');
  $('editStart').hidden=!S.start||!$('startForm').hidden;
- checkReminders();renderIftar();
+ checkReminders();renderIftar();renderStages();if(todayKey()!==waterDay)renderWater();
  if(!S.start){$('state').textContent='وقت الأكل';$('clock').textContent='00:00:00';$('pct').textContent='ابدأ صيامك';arc.style.strokeDashoffset=C;arc.style.stroke='var(--eat)';$('tStart').textContent='—';$('tEnd').textContent='—';$('go').textContent='ابدأ الصيام';$('go').classList.remove('stop');return}
  const goal=plan().h*3600e3,el=Date.now()-S.start,f=Math.min(el/goal,1);
  const s=Math.floor(el/1000);
@@ -230,6 +288,7 @@ function streak(){
  return n;
 }
 function renderLog(){
+ renderWeek();
  const H=S.hist,ok=H.filter(x=>x.h>=x.g).length;
  const longest=H.reduce((m,x)=>Math.max(m,x.h),0),avg=H.length?H.reduce((a,x)=>a+x.h,0)/H.length:0;
  $('stats').innerHTML=`<div><span class="big num">${ar(H.length)}</span><small>مرات الصيام</small></div><div><span class="big num">${ar(longest.toFixed(1))}</span><small>أطول صيام (ساعة)</small></div><div><span class="big num">${ar(H.length?Math.round(ok/H.length*100):0)}٪</span><small>نسبة الالتزام</small></div>`;
@@ -276,6 +335,14 @@ const R=[
  {id:'tepsi',n:'تبسي باذنجان خفيف',cat:'main',kcal:400,p:25,min:60,ing:['باذنجانة كبيرة','١٠٠ غرام لحم مثروم قليل الدهن','طماطة وبصل','فلفل أخضر','معجون طماطة'],st:['قطّع الباذنجان شرايح واشويه بالفرن بدل القلي.','سوّي كرات صغيرة من اللحم.','رتّب الطبقات بالصينية ويا الطماطة والبصل والفلفل والصلصة.','اخبزه ٣٠ دقيقة على ١٨٠ درجة.']},
  {id:'tuna',n:'سلطة تونة',cat:'main',kcal:290,p:30,min:10,ing:['علبة تونة بالماء','خس','ذرة','خيار','ليمون وزيت زيتون'],st:['صفّي التونة.','قطّع الخضار وخلطها ويا التونة.','ضيف الليمون وزيت الزيتون.']},
  {id:'fattoush',n:'فتوش',cat:'snack',kcal:180,p:4,min:15,ing:['خس','طماطة وخيار','فجل','نص رغيف خبز محمص','سماق ودبس رمان'],st:['قطّع الخضار.','حمّص الخبز بالفرن بدل القلي.','اخلط كلشي ويا السماق ودبس الرمان والليمون.']},
+ {id:'vegsoup',n:'شوربة خضار',cat:'iftar',kcal:150,p:5,min:30,ing:['جزرة','حبة بطاطا صغيرة','كوسة','بصلة','ملعقة معجون طماطة','٤ أكواب ماء'],st:['قطّع الخضار مكعبات صغيرة.','حمّس البصل بشوية زيت وضيف المعجون.','ضيف الخضار والماي وخليها ٢٠ دقيقة على نار هادئة.']},
+ {id:'datesmilk',n:'تمر وحليب',cat:'iftar',kcal:200,p:7,min:2,ing:['٣ تمرات','كوب حليب قليل الدسم'],st:['ابدأ فطورك بالتمر.','اشرب الحليب على مهلك، وبعد ربع ساعة كمّل وجبتك.']},
+ {id:'omelette',n:'عجة بالخضار',cat:'iftar',kcal:260,p:16,min:15,ing:['بيضتين','بصل أخضر','بقدونس','نص فلفلة','ملعقة صغيرة زيت'],st:['اخفق البيض ويا الخضار المقطعة والملح.','صبّه بمقلاة على نار هادئة.','اقلبه لمن يتماسك وقدّمه ويا خبز أسمر.']},
+ {id:'ovenchicken',n:'دجاج بالفرن مع خضار',cat:'main',kcal:420,p:40,min:50,ing:['فخذ دجاج بدون جلد','بطاطا وجزر','بصلة','بهارات وكركم','ملعقة زيت زيتون'],st:['تبّل الدجاج والخضار بالبهارات والزيت.','رتّبهم بصينية.','اخبزهم ٤٠ دقيقة على ٢٠٠ درجة.']},
+ {id:'bulgur',n:'برغل بالخضار ويا لبن',cat:'main',kcal:350,p:12,min:30,ing:['نص كوب برغل خشن','بصلة','معجون طماطة','فلفل وكوسة','كوب لبن'],st:['حمّس البصل والمعجون.','ضيف البرغل والخضار وكوب ماي.','خليه ٢٠ دقيقة لمن يشرب الماي، وقدّمه ويا اللبن.']},
+ {id:'fasolia',n:'مرقة فاصوليا خضراء بالدجاج',cat:'main',kcal:360,p:30,min:45,ing:['١٠٠ غرام صدر دجاج','كوب فاصوليا خضراء','معجون طماطة','ثوم','نص كوب رز'],st:['قطّع الدجاج وحمّسه ويا الثوم.','ضيف الفاصوليا والمعجون والماي.','خليها ٣٠ دقيقة، وقدّمها ويا كمية قليلة من الرز.']},
+ {id:'fruitnuts',n:'فواكه ويا جوز',cat:'snack',kcal:210,p:5,min:5,ing:['تفاحة أو برتقالة','حفنة صغيرة جوز أو لوز'],st:['قطّع الفاكهة.','قدّمها ويا الجوز.']},
+ {id:'arabsalad',n:'سلطة عربية',cat:'snack',kcal:90,p:2,min:10,ing:['طماطة','خيار','بصل','بقدونس','ليمون وزيت زيتون'],st:['قطّع الخضار ناعم.','ضيف الليمون والزيت والملح.']},
  {id:'jajik',n:'لبن وخيار (جاجيك)',cat:'snack',kcal:120,p:8,min:5,ing:['كوب لبن','خيارة مبشورة','نعناع يابس','فص ثوم صغير'],st:['اخلط اللبن ويا الخيار والثوم.','رش النعناع وقدّمه بارد.']}
 ];
 let rCat='all',rQ='';
@@ -389,7 +456,96 @@ const openFromIftar=id=>{showView('recipes');openRecipe(id)};
 $('iftarCards').addEventListener('click',e=>{const c=e.target.closest('.rcard');if(c)openFromIftar(c.dataset.r)});
 $('iftarCards').addEventListener('keydown',e=>{const c=e.target.closest('.rcard');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openFromIftar(c.dataset.r)}});
 
-renderPlans();renderLog();renderW();renderRecipes();renderNotif();tick();setInterval(tick,1000);
+/* ---- v0.5: stages, water, weekly report, backup ---- */
+const todayKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const STAGES=[
+ {h:0,t:'الهضم',d:'جسمك يهضم آخر وجبة ويستعمل طاقتها.'},
+ {h:4,t:'السكر يبدي ينزل',d:'خلص الهضم، والجسم يبدي يستعمل مخزونه.'},
+ {h:8,t:'التحول للمخزون',d:'يعتمد أكثر على المخزون. ممكن تحس بجوع، ويعدّي.'},
+ {h:12,t:'حرق الدهون يزيد',d:'هواية ناس يحسون بنشاط وتركيز بهاي المرحلة.'},
+ {h:16,t:'منطقة الهدف',d:'هنا توصل أغلب الخطط. اشرب ماي زين.'},
+ {h:20,t:'صيام أطول',d:'إذا حسيت بدوخة أو تعب، فطّر. صحتك أهم من الرقم.'}];
+let stgKey='';
+function renderStages(){
+ if(!S.start){$('stages').hidden=true;stgKey='';return}
+ $('stages').hidden=false;
+ const hrs=(Date.now()-S.start)/3600e3;let cur=0;STAGES.forEach((s,i)=>{if(hrs>=s.h)cur=i});
+ const key=cur+'';if(key===stgKey)return;stgKey=key;
+ $('stgList').innerHTML=STAGES.map((s,i)=>`<li class="${i===cur?'now':i<cur?'past':''}"${i===cur?' aria-current="step"':''}><span class="h num">${i?'من '+ar(s.h)+' س':'البداية'}</span><span><b>${s.t}</b>${s.d}</span></li>`).join('');
+}
+
+let waterDay='';
+function renderWater(){
+ waterDay=todayKey();
+ const n=S.waterLog[waterDay]||0,g=S.waterGoal||8;
+ $('wN').textContent=ar(n);$('wOf').textContent=`من ${ar(g)} أكواب`;
+ $('drops').innerHTML=Array.from({length:Math.max(g,n)},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
+ $('wGoal').value=g;$('wMinus').disabled=n<=0;
+}
+function addWater(d){
+ const k=todayKey(),n=Math.max(0,Math.min(40,(S.waterLog[k]||0)+d));S.waterLog[k]=n;
+ const keep=Object.keys(S.waterLog).sort().slice(-60);S.waterLog=Object.fromEntries(keep.map(x=>[x,S.waterLog[x]]));
+ save();renderWater();if(d>0&&n===(S.waterGoal||8))toast('وصلت هدف الماي اليوم!');
+}
+$('wPlus').addEventListener('click',()=>addWater(1));
+$('wMinus').addEventListener('click',()=>addWater(-1));
+$('wGoal').addEventListener('change',e=>{let v=Math.round(+e.target.value);if(!(v>=4&&v<=16))v=Math.min(16,Math.max(4,v||8));S.waterGoal=v;save();renderWater()});
+
+function dayHours(key){return S.hist.filter(x=>todayKey(new Date(x.e))===key).reduce((a,x)=>a+x.h,0)}
+function renderWeek(){
+ const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d});
+ const vals=days.map(d=>dayHours(todayKey(d)));
+ const prev=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);return dayHours(todayKey(d))});
+ const tot=vals.reduce((a,b)=>a+b,0),ptot=prev.reduce((a,b)=>a+b,0),mx=Math.max(plan().h,...vals);
+ let cmp='';
+ if(ptot>0){const pc=Math.round((tot-ptot)/ptot*100);cmp=pc>=0?`<span class="ok">أكثر من الأسبوع اللي قبله بـ ${ar(pc)}٪</span>`:`<span class="no">أقل من الأسبوع اللي قبله بـ ${ar(-pc)}٪</span>`}
+ else cmp=`<span style="color:var(--mute)">ماكو بيانات للأسبوع اللي قبله</span>`;
+ $('wkSum').innerHTML=`<span>المجموع: <b class="num">${ar(tot.toFixed(1))} ساعة</b></span>${cmp}`;
+ $('wkBars').innerHTML=days.map((d,i)=>{const v=vals[i],h=v?Math.max(4,v/mx*100):0;return `<div class="bar${i===6?' today':''}"><span class="v num">${v?ar(v.toFixed(0)):''}</span><i class="${v?'':'z'}" style="height:${h}%"></i><b>${esc(d.toLocaleDateString('ar-IQ',{weekday:'short'}))}</b></div>`}).join('');
+ $('wkBars').setAttribute('aria-label','ساعات الصيام لآخر ٧ أيام: '+vals.map(v=>ar(v.toFixed(1))).join('، '));
+}
+
+$('bkExport').addEventListener('click',()=>{
+ const data={app:'siyami',format:1,exportedAt:new Date().toISOString(),data:S};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download=`siyami-backup-${todayKey()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+ toast('انحفظ الملف');
+});
+const num=v=>typeof v==='number'&&isFinite(v);
+function cleanImport(d){
+ const o=JSON.parse(DEF);
+ if(PLANS.some(p=>p.id===d.plan))o.plan=d.plan;
+ o.start=num(d.start)&&d.start<=Date.now()?d.start:null;
+ o.hist=(Array.isArray(d.hist)?d.hist:[]).filter(x=>x&&num(x.s)&&num(x.e)&&num(x.g)&&num(x.h)&&x.e>=x.s).map(x=>({s:x.s,e:x.e,g:x.g,h:x.h})).slice(0,2000);
+ o.weights=(Array.isArray(d.weights)?d.weights:[]).filter(x=>x&&num(x.t)&&num(x.v)&&x.v>20&&x.v<300).map(x=>({t:x.t,v:x.v})).slice(0,2000);
+ o.favs=(Array.isArray(d.favs)?d.favs:[]).filter(id=>R.some(r=>r.id===id));
+ if(d.notif&&typeof d.notif==='object')o.notif={end:d.notif.end===true,pre:d.notif.pre===true};
+ if(typeof d.daily==='string'&&/^\d{2}:\d{2}$/.test(d.daily))o.daily=d.daily;
+ if(num(d.waterGoal)&&d.waterGoal>=4&&d.waterGoal<=16)o.waterGoal=Math.round(d.waterGoal);
+ if(d.waterLog&&typeof d.waterLog==='object')for(const[k,v]of Object.entries(d.waterLog))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&num(v)&&v>=0&&v<=40)o.waterLog[k]=Math.round(v);
+ return o;
+}
+let pending=null;
+$('bkFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';$('bkErr').textContent='';if(!f)return;
+ if(f.size>2e6){$('bkErr').textContent='الملف كبير هواية. اختار ملف نسخة صيامي.';return}
+ let j;try{j=JSON.parse(await f.text())}catch(err){$('bkErr').textContent='هذا الملف مو نسخة صيامي، أو خربان.';return}
+ if(!j||j.app!=='siyami'||!j.data||typeof j.data!=='object'){$('bkErr').textContent='هذا الملف مو نسخة صيامي.';return}
+ pending=cleanImport(j.data);
+ $('bkInfo').textContent=`الملف بيه ${ar(pending.hist.length)} صيام، ${ar(pending.weights.length)} وزن، و${ar(pending.favs.length)} وصفة مفضلة. بياناتك الحالية هنا راح تنمسح وتنحط بدالها.`;
+ $('bkDlg').hidden=false;$('bkNo').focus();
+});
+function closeDlg(){$('bkDlg').hidden=true;pending=null}
+$('bkNo').addEventListener('click',closeDlg);
+$('bkDlg').addEventListener('click',e=>{if(e.target.id==='bkDlg')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bkDlg').hidden)closeDlg()});
+$('bkYes').addEventListener('click',()=>{
+ if(!pending)return;S=pending;pending=null;save();$('bkDlg').hidden=true;
+ renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;stgKey='';iftarKey='';tick();
+ toast('رجعت بياناتك');
+});
+
+renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();tick();setInterval(tick,1000);
 }
 </script>
 </body>
