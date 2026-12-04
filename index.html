@@ -99,6 +99,34 @@ h2{font-size:22px;margin:26px 0 10px}
  <div class="wsum" id="wsum"></div>
  <ul class="list" id="wlist"></ul>
 </section>
+
+<style>
+.rsearch{width:100%;font:inherit;font-size:16px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;margin-top:20px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px}
+.chips button{flex:none;background:var(--card);color:var(--ink);padding:0 16px;border:2px solid transparent;font-size:15px}
+.chips button.on{border-color:var(--sun);background:light-dark(#fff1ea,#2b1f1a)}
+.rcards{display:grid;gap:10px;margin-top:10px}
+.rcard{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:10px 12px;text-align:start;color:var(--ink);width:100%}
+.rcard .ic{flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-family:Tajawal;font-weight:800;font-size:22px;color:#1d1b2e}
+.rcard .tx{flex:1}.rcard b{display:block;font-size:16px}.rcard small{color:var(--mute);font-size:13px}
+.fav{flex:none;background:none;color:var(--mute);min-width:44px;font-size:22px}.fav.on{color:var(--sunD)}
+.rdet h2{margin-top:18px;font-size:28px}
+.back{background:var(--card);color:var(--ink);padding:0 16px;margin-top:20px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.facts div{background:var(--card);border-radius:14px;padding:10px;text-align:center}.facts .big{font-size:24px;display:block}.facts small{color:var(--mute);font-size:13px}
+.rdet h3{font-family:Tajawal;font-size:19px;margin:18px 0 6px}
+.rdet ul,.rdet ol{margin:0;padding-inline-start:22px}.rdet li{padding:4px 0}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+</style>
+<section class="view" id="v-recipes">
+ <div id="rlistView">
+  <input class="rsearch" id="rq" type="search" placeholder="دوّر على وصفة أو مكوّن…" aria-label="بحث بالوصفات">
+  <div class="chips" id="rcats"></div>
+  <div class="rcards" id="rcards"></div>
+  <p class="note">السعرات والبروتين تقريبية لكل حصة.</p>
+ </div>
+ <div class="rdet" id="rdet" hidden></div>
+</section>
 </main>
 
 <style>
@@ -108,7 +136,7 @@ h2{font-size:22px;margin:26px 0 10px}
 .toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
-<nav class="tabs"><button class="on" data-v="timer">المؤقت</button><button data-v="log">السجل</button><button data-v="weight">الوزن</button></nav>
+<nav class="tabs"><button class="on" data-v="timer">المؤقت</button><button data-v="log">السجل</button><button data-v="recipes">الوصفات</button><button data-v="weight">الوزن</button></nav>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -118,7 +146,7 @@ const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(2,'0');
 const KEY='siyami-v1';
-let S={plan:'16',start:null,hist:[],weights:[]};
+let S={plan:'16',start:null,hist:[],weights:[],favs:[]};
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -196,12 +224,51 @@ function renderW(){
 $('wf').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('wIn').value);if(!(v>20&&v<300))return;S.weights.unshift({t:Date.now(),v:+v.toFixed(1)});save();$('wIn').value='';renderW();toast('انسجل الوزن')});
 $('wlist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;S.weights.splice(+b.dataset.i,1);save();renderW()});
 
+const CATS=[{id:'all',n:'الكل'},{id:'iftar',n:'تفطير الصيام',c:'#ffb38a'},{id:'main',n:'وجبة رئيسية',c:'#7fd6d6'},{id:'snack',n:'سناك',c:'#f6d36b'},{id:'fav',n:'المفضلة'}];
+const R=[
+ {id:'lentil',n:'شوربة عدس',cat:'iftar',kcal:250,p:14,min:30,ing:['كوب عدس أحمر','بصلة صغيرة','جزرة','ملعقة صغيرة كمون','ملعقة كبيرة زيت زيتون','٤ أكواب ماء','عصرة نومي بصرة أو ليمون'],st:['اغسل العدس وقطّع البصل والجزر.','حمّس البصل بالزيت دقيقتين، وضيف الجزر والعدس والماء.','خليها تغلي على نار هادئة ٢٠ دقيقة لحد ما يستوي العدس.','اخفقها بالخلاط، وضيف الكمون والملح والليمون.']},
+ {id:'eggs',n:'بيض مسلوق مع خضار',cat:'iftar',kcal:220,p:14,min:10,ing:['بيضتين','خيارة','طماطة','ورق خس','رشة ملح وفلفل'],st:['اسلق البيض ٩ دقائق وبرّده بماي بارد.','قطّع الخضار.','قشّر البيض وقدّمه ويا الخضار.']},
+ {id:'oats',n:'شوفان بالحليب والتمر',cat:'iftar',kcal:330,p:12,min:10,ing:['نص كوب شوفان','كوب حليب قليل الدسم','٣ تمرات مقطعة','رشة دارسين','ملعقة جوز مكسر'],st:['سخّن الحليب وضيف الشوفان.','حرّك ٥ دقائق لحد ما يثخن.','زيّنه بالتمر والجوز والدارسين.']},
+ {id:'hummus',n:'حمص بطحينة مع خبز أسمر',cat:'iftar',kcal:300,p:11,min:10,ing:['كوب حمص مسلوق','ملعقة كبيرة طحينة','نص ليمونة','فص ثوم','رغيف خبز أسمر صغير'],st:['اطحن الحمص ويا الطحينة والثوم والليمون وشوية ماي.','ضيف ملح حسب الذوق.','قدّمه ويا الخبز الأسمر.']},
+ {id:'chicken',n:'صدر دجاج مشوي مع سلطة',cat:'main',kcal:380,p:42,min:25,ing:['صدر دجاج (١٥٠ غرام)','ملعقة لبن','عصرة ليمون','بهارات دجاج','خس وخيار وطماطة','ملعقة زيت زيتون'],st:['تبّل الدجاج باللبن والليمون والبهارات ١٠ دقائق.','اشويه على مقلاة شواية ٦–٧ دقائق كل جهة.','سوّي السلطة بزيت الزيتون والليمون وقدّمهم سوا.']},
+ {id:'fish',n:'سمك مشوي مع رز قليل',cat:'main',kcal:420,p:35,min:30,ing:['قطعة سمك بلطي أو زبيدي (٢٠٠ غرام)','نص كوب رز مطبوخ','كركم وملح','ليمون','بقدونس'],st:['تبّل السمك بالكركم والملح والليمون.','اشويه بالفرن ٢٠٠ درجة ٢٠ دقيقة.','قدّمه ويا الرز والبقدونس.']},
+ {id:'kebab',n:'كباب مشوي مع سلطة',cat:'main',kcal:450,p:32,min:30,ing:['١٥٠ غرام لحم مثروم قليل الدهن','بصلة مبشورة','بقدونس','ملح وفلفل','سلطة بصل وسماق'],st:['اعجن اللحم ويا البصل والبقدونس والبهارات.','شكّله على أسياخ.','اشويه ١٠–١٢ دقيقة وقدّمه ويا السلطة بدل الخبز الأبيض.']},
+ {id:'bamia',n:'مرقة بامية بلحم قليل الدهن',cat:'main',kcal:380,p:28,min:50,ing:['١٠٠ غرام لحم هبر','كوب بامية','معجون طماطة','٤ فصوص ثوم','نص كوب رز'],st:['اسلق اللحم لحد ما يستوي.','ضيف معجون الطماطة والبامية والثوم.','خليها ٢٠ دقيقة على نار هادئة، وقدّمها ويا كمية قليلة من الرز.']},
+ {id:'tepsi',n:'تبسي باذنجان خفيف',cat:'main',kcal:400,p:25,min:60,ing:['باذنجانة كبيرة','١٠٠ غرام لحم مثروم قليل الدهن','طماطة وبصل','فلفل أخضر','معجون طماطة'],st:['قطّع الباذنجان شرايح واشويه بالفرن بدل القلي.','سوّي كرات صغيرة من اللحم.','رتّب الطبقات بالصينية ويا الطماطة والبصل والفلفل والصلصة.','اخبزه ٣٠ دقيقة على ١٨٠ درجة.']},
+ {id:'tuna',n:'سلطة تونة',cat:'main',kcal:290,p:30,min:10,ing:['علبة تونة بالماء','خس','ذرة','خيار','ليمون وزيت زيتون'],st:['صفّي التونة.','قطّع الخضار وخلطها ويا التونة.','ضيف الليمون وزيت الزيتون.']},
+ {id:'fattoush',n:'فتوش',cat:'snack',kcal:180,p:4,min:15,ing:['خس','طماطة وخيار','فجل','نص رغيف خبز محمص','سماق ودبس رمان'],st:['قطّع الخضار.','حمّص الخبز بالفرن بدل القلي.','اخلط كلشي ويا السماق ودبس الرمان والليمون.']},
+ {id:'jajik',n:'لبن وخيار (جاجيك)',cat:'snack',kcal:120,p:8,min:5,ing:['كوب لبن','خيارة مبشورة','نعناع يابس','فص ثوم صغير'],st:['اخلط اللبن ويا الخيار والثوم.','رش النعناع وقدّمه بارد.']}
+];
+let rCat='all',rQ='';
+const catOf=id=>CATS.find(c=>c.id===id);
+function renderRecipes(){
+ $('rcats').innerHTML=CATS.map(c=>`<button data-c="${c.id}" class="${c.id===rCat?'on':''}">${c.n}</button>`).join('');
+ const q=rQ.trim();
+ const list=R.filter(r=>(rCat==='all'||(rCat==='fav'?S.favs.includes(r.id):r.cat===rCat))&&(!q||r.n.includes(q)||r.ing.some(i=>i.includes(q))));
+ $('rcards').innerHTML=list.length?list.map(r=>{const c=catOf(r.cat);return `<div class="rcard" role="button" tabindex="0" data-r="${r.id}"><span class="ic" style="background:${c.c}">${r.n[0]}</span><span class="tx"><b>${r.n}</b><small class="num">${ar(r.kcal)} سعرة · ${ar(r.p)} غ بروتين · ${ar(r.min)} دقيقة</small></span><button class="fav ${S.favs.includes(r.id)?'on':''}" data-f="${r.id}" aria-label="مفضلة">${S.favs.includes(r.id)?'♥':'♡'}</button></div>`}).join(''):`<p class="empty">${rCat==='fav'?'بعد ما ضفت وصفات للمفضلة.':'ما لگيت وصفة بهذا الاسم.'}</p>`;
+}
+function openRecipe(id){
+ const r=R.find(x=>x.id===id);if(!r)return;
+ $('rdet').innerHTML=`<button class="back" id="rback">→ رجوع</button><h2>${r.n}</h2><small style="color:var(--mute)">${catOf(r.cat).n}</small>
+ <div class="facts"><div><span class="big num">${ar(r.kcal)}</span><small>سعرة</small></div><div><span class="big num">${ar(r.p)}</span><small>غ بروتين</small></div><div><span class="big num">${ar(r.min)}</span><small>دقيقة</small></div></div>
+ <h3>المكونات</h3><ul>${r.ing.map(i=>`<li>${i}</li>`).join('')}</ul><h3>الطريقة</h3><ol>${r.st.map(s=>`<li>${s}</li>`).join('')}</ol>
+ <button class="back" id="rfav">${S.favs.includes(r.id)?'♥ شيلها من المفضلة':'♡ ضيفها للمفضلة'}</button><p class="note">القيم تقريبية لكل حصة.</p>`;
+ $('rdet').dataset.r=id;$('rdet').hidden=false;$('rlistView').hidden=true;window.scrollTo(0,0);
+}
+function closeRecipe(){$('rdet').hidden=true;$('rlistView').hidden=false;renderRecipes()}
+function toggleFav(id){const i=S.favs.indexOf(id);i<0?S.favs.push(id):S.favs.splice(i,1);save();toast(i<0?'انضافت للمفضلة':'انشالت من المفضلة')}
+$('rcats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rCat=b.dataset.c;renderRecipes()});
+$('rq').addEventListener('input',e=>{rQ=e.target.value;renderRecipes()});
+$('rcards').addEventListener('click',e=>{const f=e.target.closest('.fav');if(f){e.stopPropagation();toggleFav(f.dataset.f);renderRecipes();return}const c=e.target.closest('.rcard');if(c)openRecipe(c.dataset.r)});
+$('rcards').addEventListener('keydown',e=>{const c=e.target.closest('.rcard');if(c&&(e.key==='Enter'||e.key===' ')&&!e.target.closest('.fav')){e.preventDefault();openRecipe(c.dataset.r)}});
+$('rdet').addEventListener('click',e=>{if(e.target.id==='rback')closeRecipe();else if(e.target.id==='rfav'){toggleFav($('rdet').dataset.r);openRecipe($('rdet').dataset.r)}});
+
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  document.querySelectorAll('.tabs button').forEach(t=>t.classList.toggle('on',t===b));
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
  if(b.dataset.v==='weight')drawChart();window.scrollTo(0,0)});
 
-renderPlans();renderLog();renderW();tick();setInterval(tick,1000);
+renderPlans();renderLog();renderW();renderRecipes();tick();setInterval(tick,1000);
 }
 </script>
 </body>

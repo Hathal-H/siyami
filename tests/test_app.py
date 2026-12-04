@@ -66,3 +66,47 @@ def test_delete_history_entry(page):
 def test_no_horizontal_scroll_on_small_phone(page):
     page.set_viewport_size({"width": 360, "height": 740})
     assert page.evaluate("document.documentElement.scrollWidth") <= 360
+
+def open_recipes(page):
+    page.click(".tabs button[data-v=recipes]")
+
+def test_recipes_list_shows_all(page):
+    open_recipes(page)
+    assert page.locator("#rcards .rcard").count() == 12
+
+def test_recipes_filter_by_category(page):
+    open_recipes(page)
+    page.click("#rcats button[data-c=snack]")
+    assert page.locator("#rcards .rcard").count() == 2
+
+def test_recipes_search_by_ingredient(page):
+    open_recipes(page)
+    page.fill("#rq", "تونة")
+    assert page.locator("#rcards .rcard").count() == 1
+    page.fill("#rq", "شي ما موجود")
+    assert page.locator("#rcards .empty").count() == 1
+
+def test_recipe_detail_and_back(page):
+    open_recipes(page)
+    page.click(".rcard[data-r=lentil] .tx")
+    assert page.locator("#rdet h2").inner_text() == "شوربة عدس"
+    assert page.locator("#rdet ol li").count() == 4
+    page.click("#rback")
+    assert page.locator("#rcards .rcard").count() == 12
+
+def test_favourites_persist(page):
+    open_recipes(page)
+    page.click(".rcard[data-r=oats] .fav")
+    page.reload(); open_recipes(page)
+    page.click("#rcats button[data-c=fav]")
+    assert page.locator("#rcards .rcard").count() == 1
+
+def test_old_saved_data_without_favs_still_loads(page):
+    page.evaluate("localStorage.setItem('siyami-v1',JSON.stringify({plan:'16',start:null,hist:[],weights:[]}))")
+    page.reload(); open_recipes(page)
+    page.click(".rcard[data-r=tuna] .fav")
+    assert page.errs == []
+
+def test_four_tabs_fit_small_phone(page):
+    page.set_viewport_size({"width": 360, "height": 740}); open_recipes(page)
+    assert page.evaluate("document.documentElement.scrollWidth") <= 360

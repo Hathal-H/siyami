@@ -2,10 +2,10 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.1.0 — 2026-12-04
+- **Version studied:** v0.2.0 — 2026-12-04
 
 ## Structure
-- `index.html` — whole app (3 views: timer, log, weight)
+- `index.html` — whole app (4 views: timer, log, recipes, weight)
 - `tests/test_app.py` — Playwright + pytest regression set
 - `README.md`
 
@@ -14,6 +14,8 @@
 - `start`: ms timestamp of running fast or null
 - `hist[]`: `{s, e, g, h}` start, end, goal hours, actual hours
 - `weights[]`: `{t, v}` newest first
+- `favs[]`: favourite recipe ids (added v0.2.0; old saves without it still load)
+- Recipes are a static array `R` in index.html (12 items, cats: iftar/main/snack); nutrition is approximate per serving
 
 ## Business rules
 - Fast is complete when actual hours ≥ goal hours — in code
@@ -24,6 +26,9 @@
 ## Known gaps
 - Notifications not implemented (need a hosted page / PWA service worker)
 - Data is per-browser only; no sync or accounts
-- No recipes / AI coach yet
+- No AI coach yet; recipes are static (no images, no portion scaling)
 
-## Tests (last run 2026-12-04): 9/9 passed
+## Changes
+- v0.2.0: Recipes tab (search, category filter, favourites, detail view)
+
+## Tests (last run 2026-12-04): 16/16 passed
