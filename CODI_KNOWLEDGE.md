@@ -2,7 +2,7 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.3.0 — 2026-12-04
+- **Version studied:** v0.4.0 — 2026-12-04
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
@@ -16,6 +16,7 @@
 - `start`: ms timestamp of running fast or null
 - `hist[]`: `{s, e, g, h}` start, end, goal hours, actual hours
 - `weights[]`: `{t, v}` newest first
+- `notif {end,pre}`, `fired {pre,end}` (key = start-plan), `daily` 'HH:MM' (v0.4.0)
 - `favs[]`: favourite recipe ids (added v0.2.0; old saves without it still load)
 - Recipes are a static array `R` in index.html (12 items, cats: iftar/main/snack); nutrition is approximate per serving
 
@@ -26,15 +27,16 @@
 - Changing plan during a fast recalculates the goal — in code
 
 ## Known gaps
-- Notifications not implemented (need a hosted page / PWA service worker)
+- Notifications only fire while the app is open/in background (no push server); calendar .ics is the reliable path. Real delivery not testable in headless Chromium — verify on phone
 - Data is per-browser only; no sync or accounts
 - No AI coach yet; recipes are static (no images, no portion scaling)
 
 ## Changes
+- v0.4.0: reminders (Notification via sw.js, fired once per fast via S.fired; .ics export for iftar + daily start), iftar suggestions (shown when goal reached or ≤3h after a fast ended), edit start time (no future, ≤48h back). Fixed: [hidden] was overridden by display rules.
 - v0.3.0: brand identity added (brand/ logos+tokens+brand book, icons/ PNG 180/192/512 + SVG, manifest.webmanifest, mark in header). Design system artifact: https://claude.ai/artifact/M2rUD2qWBUea3jUTLHNdV9
 - v0.2.3: back to the 'الغروب' palette (user's final choice: orange #FF7A3D fasting, teal #0FA3A3 eating/success)
 - v0.2.2: palette changed to 'نعناع ولبن' (mint #17805F/#2BB58A family fasting, coral #FF8C69 eating/success, #EEF7F3 cards); darker mint used for white-text contrast
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
-## Tests (last run 2026-12-04): 17/17 passed
+## Tests (last run 2026-12-04): 25/25 passed

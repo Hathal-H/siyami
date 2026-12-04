@@ -118,3 +118,71 @@ def test_brand_assets_linked(page):
         assert (root / href).exists(), href
     assert page.locator(".hero .brand .mark").count() == 1
     assert page.locator(".hero h1").inner_text().strip() == "صيامي"
+
+def set_state(page, js):
+    page.evaluate("s=JSON.parse(localStorage.getItem('siyami-v1')||'{}');" + js + ";localStorage.setItem('siyami-v1',JSON.stringify(s))")
+    page.reload()
+
+def test_edit_start_time(page):
+    page.click("#go"); page.click("#editStart")
+    page.evaluate("""d=new Date(Date.now()-5*3600e3);p=n=>String(n).padStart(2,'0');
+      document.getElementById('startIn').value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`""")
+    page.click("#startForm .save")
+    assert page.locator("#startForm").is_hidden()
+    assert page.locator("#clock").inner_text().startswith("05:")
+
+def test_edit_start_rejects_future_and_too_old(page):
+    page.click("#go"); page.click("#editStart")
+    for hrs, msg in [(-3, "بالمستقبل"), (60, "٤٨")]:
+        page.evaluate(f"""d=new Date(Date.now()-({hrs})*3600e3);p=n=>String(n).padStart(2,'0');
+          document.getElementById('startIn').value=`${{d.getFullYear()}}-${{p(d.getMonth()+1)}}-${{p(d.getDate())}}T${{p(d.getHours())}}:${{p(d.getMinutes())}}`""")
+        page.click("#startForm .save")
+        assert msg in page.locator("#startErr").inner_text()
+    assert page.locator("#startForm").is_visible()
+
+def test_iftar_suggestions_when_goal_reached(page):
+    assert page.locator("#iftar").is_hidden()
+    set_state(page, "s.plan='16';s.start=Date.now()-17*3600e3")
+    assert page.locator("#iftar").is_visible()
+    assert page.locator("#iftarCards .rcard").count() == 3
+    page.locator("#iftarCards .rcard").first.click()
+    assert page.locator("#v-recipes").is_visible()
+    assert page.locator("#rdet").is_visible()
+
+def test_iftar_shows_after_ending_then_hides_when_old(page):
+    set_state(page, "s.start=null;s.hist=[{s:Date.now()-17*3600e3,e:Date.now()-3600e3,g:16,h:16}]")
+    assert page.locator("#iftar").is_visible()
+    set_state(page, "s.hist=[{s:Date.now()-30*3600e3,e:Date.now()-5*3600e3,g:16,h:25}]")
+    assert page.locator("#iftar").is_hidden()
+
+def test_reminders_fire_once(page):
+    page.add_init_script("""window.__n=[];window.Notification=function(t,o){window.__n.push(t)};
+      Notification.permission='granted';Notification.requestPermission=async()=>'granted';""")
+    set_state(page, "s.plan='16';s.start=Date.now()-(16*3600e3-20*60e3);s.notif={end:true,pre:true};s.fired={}")
+    page.wait_for_timeout(1500)
+    assert page.evaluate("window.__n") == ["باقي نص ساعة على الفطور"]
+    page.reload(); page.wait_for_timeout(1500)
+    assert page.evaluate("window.__n") == []  # not fired again
+    set_state(page, "s.start=Date.now()-16.1*3600e3;s.fired={}")
+    page.wait_for_timeout(1500)
+    assert "خلّصت صيامك!" in page.evaluate("window.__n")
+
+def test_notification_denied_unticks(page):
+    page.add_init_script("""window.Notification=function(){};Notification.permission='default';
+      Notification.requestPermission=async()=>'denied';""")
+    page.reload(); page.click("#nEnd"); page.wait_for_timeout(300)
+    assert not page.is_checked("#nEnd")
+
+def test_calendar_file_for_iftar(page):
+    page.click("#go")
+    with page.expect_download() as d:
+        page.click("#icsFast")
+    txt = pathlib.Path(d.value.path()).read_text(encoding="utf-8")
+    assert "BEGIN:VCALENDAR" in txt and "TRIGGER:-PT30M" in txt and "موعد الفطور" in txt
+
+def test_daily_calendar_file(page):
+    page.fill("#dailyT", "19:30")
+    with page.expect_download() as d:
+        page.click("#icsDaily")
+    txt = pathlib.Path(d.value.path()).read_text(encoding="utf-8")
+    assert "RRULE:FREQ=DAILY" in txt and "T193000" in txt
