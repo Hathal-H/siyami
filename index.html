@@ -8,11 +8,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: هادئ ومشجّع، مثل رفيق يومي
-   IDEA: نعناع ولبن — يوم صحي ومنعش من السحور للفطور
-   PICTURE: حلقة تقدّم كبيرة بلون النعناع
-   COLOUR and TYPE: نعناعي للصيام + مرجاني للأكل + لبني فاتح للبطاقات؛ Tajawal + Plex Arabic
+   IDEA: ساعة شمسية — الحلقة هي يومك من السحور للفطور
+   PICTURE: حلقة تقدّم كبيرة بلون الغروب
+   COLOUR and TYPE: برتقالي الغروب + حبر داكن + فيروزي للأكل؛ Tajawal + Plex Arabic
    LAYOUT: عمود واحد بعرض الهاتف، تبويبات بالأسفل */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a1c);--ink:light-dark(#1f2a2e,#eaf4f0);--mute:light-dark(#5f6f6b,#9fb5ae);--sun:light-dark(#17805f,#4fd1a5);--sunD:light-dark(#17805f,#7fe0bd);--onSun:light-dark(#ffffff,#0f1a1c);--eat:light-dark(#ff8c69,#ff9f82);--card:light-dark(#eef7f3,#18282a);--line:light-dark(#d9ebe3,#24393b);--sel:light-dark(#dcf3e9,#1d3a34)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14121f);--ink:light-dark(#1d1b2e,#f3eff9);--mute:light-dark(#6b6880,#a7a2ba);--sun:#ff7a3d;--sunD:light-dark(#e45e20,#ff9a66);--eat:#0fa3a3;--card:light-dark(#f6f4fa,#1f1c2e);--line:light-dark(#e6e2ef,#2e2a42)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
@@ -26,17 +26,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 </head>
 <body>
 <style>
-.hero{background:light-dark(#17805f,#134a3c);color:light-dark(#ffffff,#eaf4f0);padding:22px 18px 70px}
+.hero{background:var(--sun);color:#1d1b2e;padding:22px 18px 70px}
 .hero .in{max-width:520px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .hero h1{font-size:34px}.hero p{margin:2px 0 0;font-size:14px;opacity:.8}
-.streak{background:var(--eat);color:#1f2a2e;border-radius:999px;padding:6px 14px;font-size:14px}
+.streak{background:#1d1b2e;color:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
 </style>
 <header class="hero"><div class="in"><div><h1>صيامي</h1><p>صيام متقطع، خطوة بخطوة</p></div><div class="streak" id="streak">٠ يوم متتالي</div></div></header>
 
 <main class="wrap">
 <style>
 .view{display:none}.view.on{display:block}
-.dial{background:var(--bg);border-radius:28px;margin-top:-50px;padding:18px;box-shadow:0 10px 30px light-dark(#1f2a2e22,#0008)}
+.dial{background:var(--bg);border-radius:28px;margin-top:-50px;padding:18px;box-shadow:0 10px 30px light-dark(#1d1b2e22,#0008)}
 .ring{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:0 auto}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
@@ -45,10 +45,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .times div{background:var(--card);border-radius:14px;padding:10px 12px}.times small{color:var(--mute);display:block;font-size:13px}
 .main{width:100%;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px}
-.main.stop{background:var(--sun);color:var(--onSun)}
+.main.stop{background:var(--sun);color:#1d1b2e}
 .plans{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin-top:18px}
 .plans button{flex:none;background:var(--card);color:var(--ink);padding:8px 16px;border:2px solid transparent}
-.plans button.on{border-color:var(--sun);background:var(--sel)}
+.plans button.on{border-color:var(--sun);background:light-dark(#fff1ea,#2b1f1a)}
 .plans b{display:block;font-family:Tajawal;font-size:20px}.plans span{font-size:12px;color:var(--mute)}
 h2{font-size:22px;margin:26px 0 10px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
@@ -87,7 +87,7 @@ h2{font-size:22px;margin:26px 0 10px}
 <style>
 .wform{display:flex;gap:8px;margin-top:20px}
 .wform input{flex:1;font:inherit;font-size:16px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
-.wform button{background:var(--sun);color:var(--onSun);font-weight:600;padding:0 20px}
+.wform button{background:var(--sun);color:#1d1b2e;font-weight:600;padding:0 20px}
 .fig{position:relative;height:220px;background:var(--card);border-radius:18px;margin-top:14px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 .wsum{display:flex;justify-content:space-between;margin-top:12px;font-size:15px}
@@ -104,10 +104,10 @@ h2{font-size:22px;margin:26px 0 10px}
 .rsearch{width:100%;font:inherit;font-size:16px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;margin-top:20px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px}
 .chips button{flex:none;background:var(--card);color:var(--ink);padding:0 16px;border:2px solid transparent;font-size:15px}
-.chips button.on{border-color:var(--sun);background:var(--sel)}
+.chips button.on{border-color:var(--sun);background:light-dark(#fff1ea,#2b1f1a)}
 .rcards{display:grid;gap:10px;margin-top:10px}
 .rcard{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:10px 12px;text-align:start;color:var(--ink);width:100%}
-.rcard .ic{flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-family:Tajawal;font-weight:800;font-size:22px;color:#1f2a2e}
+.rcard .ic{flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-family:Tajawal;font-weight:800;font-size:22px;color:#1d1b2e}
 .rcard .tx{flex:1}.rcard b{display:block;font-size:16px}.rcard small{color:var(--mute);font-size:13px}
 .fav{flex:none;background:none;color:var(--mute);min-width:44px;font-size:22px}.fav.on{color:var(--sunD)}
 .rdet h2{margin-top:18px;font-size:28px}
@@ -224,7 +224,7 @@ function renderW(){
 $('wf').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('wIn').value);if(!(v>20&&v<300))return;S.weights.unshift({t:Date.now(),v:+v.toFixed(1)});save();$('wIn').value='';renderW();toast('انسجل الوزن')});
 $('wlist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;S.weights.splice(+b.dataset.i,1);save();renderW()});
 
-const CATS=[{id:'all',n:'الكل'},{id:'iftar',n:'تفطير الصيام',c:'#ffc2ad'},{id:'main',n:'وجبة رئيسية',c:'#9fe0c6'},{id:'snack',n:'سناك',c:'#f6dca0'},{id:'fav',n:'المفضلة'}];
+const CATS=[{id:'all',n:'الكل'},{id:'iftar',n:'تفطير الصيام',c:'#ffb38a'},{id:'main',n:'وجبة رئيسية',c:'#7fd6d6'},{id:'snack',n:'سناك',c:'#f6d36b'},{id:'fav',n:'المفضلة'}];
 const R=[
  {id:'lentil',n:'شوربة عدس',cat:'iftar',kcal:250,p:14,min:30,ing:['كوب عدس أحمر','بصلة صغيرة','جزرة','ملعقة صغيرة كمون','ملعقة كبيرة زيت زيتون','٤ أكواب ماء','عصرة نومي بصرة أو ليمون'],st:['اغسل العدس وقطّع البصل والجزر.','حمّس البصل بالزيت دقيقتين، وضيف الجزر والعدس والماء.','خليها تغلي على نار هادئة ٢٠ دقيقة لحد ما يستوي العدس.','اخفقها بالخلاط، وضيف الكمون والملح والليمون.']},
  {id:'eggs',n:'بيض مسلوق مع خضار',cat:'iftar',kcal:220,p:14,min:10,ing:['بيضتين','خيارة','طماطة','ورق خس','رشة ملح وفلفل'],st:['اسلق البيض ٩ دقائق وبرّده بماي بارد.','قطّع الخضار.','قشّر البيض وقدّمه ويا الخضار.']},
