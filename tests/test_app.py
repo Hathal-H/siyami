@@ -267,3 +267,33 @@ def test_backup_import_cleans_bad_values(page, tmp_path):
     assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).favs") == ["oats"]
     assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).plan") == "16"
     assert page.errs == []
+
+def bg(page):
+    return page.evaluate("getComputedStyle(document.body).backgroundColor")
+
+def test_theme_switch_cycles_and_persists(page):
+    assert page.locator("#thmTx").inner_text() == "تلقائي"
+    light_bg = bg(page)
+    page.click("#thm"); assert page.locator("#thmTx").inner_text() == "نهاري"
+    assert page.evaluate("document.documentElement.dataset.theme") == "light"
+    page.click("#thm"); assert page.locator("#thmTx").inner_text() == "ليلي"
+    assert bg(page) != light_bg
+    page.reload()
+    assert page.locator("#thmTx").inner_text() == "ليلي"
+    assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+    page.click("#thm"); assert page.locator("#thmTx").inner_text() == "تلقائي"
+    assert page.evaluate("document.documentElement.dataset.theme") is None
+
+def test_theme_auto_follows_phone_and_override_wins(page):
+    page.emulate_media(color_scheme="dark")
+    dark_bg = bg(page)
+    page.emulate_media(color_scheme="light")
+    assert bg(page) != dark_bg
+    page.click("#thm")  # نهاري
+    page.emulate_media(color_scheme="dark")
+    assert bg(page) != dark_bg  # forced light stays light
+
+def test_theme_applied_before_first_paint(page):
+    set_state(page, "s.theme='dark'")
+    # the inline head script sets it before the main script runs
+    assert page.evaluate("document.documentElement.dataset.theme") == "dark"

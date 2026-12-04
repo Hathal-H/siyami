@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>صيامي</title>
 <meta name="theme-color" content="#FF7A3D">
+<script>try{var th=JSON.parse(localStorage.getItem('siyami-v1')||'{}').theme;if(th==='light'||th==='dark')document.documentElement.dataset.theme=th}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -34,9 +35,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .hero{background:var(--sun);color:#1d1b2e;padding:22px 18px 70px}
 .hero .in{max-width:520px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .hero h1{font-size:34px}.brand{display:flex;align-items:center;gap:10px}.brand .mark{width:34px;height:34px;flex:none}.hero p{margin:2px 0 0;font-size:14px;opacity:.8}
+.hside{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.thm{display:flex;align-items:center;gap:6px;background:#1d1b2e1f;color:#1d1b2e;border-radius:999px;padding:0 14px;font-size:14px;font-weight:600}
+.thm svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.thm:hover{background:#1d1b2e33}
 .streak{background:#1d1b2e;color:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
 </style>
-<header class="hero"><div class="in"><div><h1 class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8A24 24 0 1 1 8 32" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="15.03" cy="15.03" r="6" fill="currentColor"/></svg>صيامي</h1><p>صيام متقطع، خطوة بخطوة</p></div><div class="streak" id="streak">٠ يوم متتالي</div></div></header>
+<header class="hero"><div class="in"><div><h1 class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8A24 24 0 1 1 8 32" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="15.03" cy="15.03" r="6" fill="currentColor"/></svg>صيامي</h1><p>صيام متقطع، خطوة بخطوة</p></div><div class="hside"><button class="thm" id="thm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" id="thmIc"></svg><span id="thmTx">تلقائي</span></button><div class="streak" id="streak">٠ يوم متتالي</div></div></div></header>
 
 <main class="wrap">
 <style>
@@ -240,7 +245,7 @@ const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(2,'0');
 const KEY='siyami-v1';
-let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{}};
+let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto'};
 const DEF=JSON.stringify(S);
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -522,6 +527,7 @@ function cleanImport(d){
  if(d.notif&&typeof d.notif==='object')o.notif={end:d.notif.end===true,pre:d.notif.pre===true};
  if(typeof d.daily==='string'&&/^\d{2}:\d{2}$/.test(d.daily))o.daily=d.daily;
  if(num(d.waterGoal)&&d.waterGoal>=4&&d.waterGoal<=16)o.waterGoal=Math.round(d.waterGoal);
+ if(['auto','light','dark'].includes(d.theme))o.theme=d.theme;
  if(d.waterLog&&typeof d.waterLog==='object')for(const[k,v]of Object.entries(d.waterLog))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&num(v)&&v>=0&&v<=40)o.waterLog[k]=Math.round(v);
  return o;
 }
@@ -541,9 +547,25 @@ $('bkDlg').addEventListener('click',e=>{if(e.target.id==='bkDlg')closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bkDlg').hidden)closeDlg()});
 $('bkYes').addEventListener('click',()=>{
  if(!pending)return;S=pending;pending=null;save();$('bkDlg').hidden=true;
- renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;stgKey='';iftarKey='';tick();
+ applyTheme();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;stgKey='';iftarKey='';tick();
  toast('رجعت بياناتك');
 });
+
+/* ---- v0.5.1: theme switch ---- */
+const THEMES={auto:{n:'تلقائي',ic:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>'},
+ light:{n:'نهاري',ic:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'},
+ dark:{n:'ليلي',ic:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'}};
+const ORDER=['auto','light','dark'];
+function applyTheme(){
+ const th=THEMES[S.theme]?S.theme:'auto',root=document.documentElement;
+ if(th==='auto')delete root.dataset.theme;else root.dataset.theme=th;
+ $('thmIc').innerHTML=THEMES[th].ic;$('thmTx').textContent=THEMES[th].n;
+ const next=THEMES[ORDER[(ORDER.indexOf(th)+1)%3]].n;
+ $('thm').setAttribute('aria-label',`المظهر: ${THEMES[th].n}. دوس حتى يصير ${next}`);$('thm').title=`دوس حتى يصير ${next}`;
+ if(typeof drawChart==='function')drawChart();
+}
+$('thm').addEventListener('click',()=>{S.theme=ORDER[(ORDER.indexOf(S.theme)+1)%3];save();applyTheme();toast('المظهر: '+THEMES[S.theme].n)});
+applyTheme();
 
 renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();tick();setInterval(tick,1000);
 }

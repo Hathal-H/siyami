@@ -2,7 +2,7 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.5.0 — 2026-12-04
+- **Version studied:** v0.5.1 — 2026-12-04
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
@@ -33,6 +33,7 @@
 - No AI coach yet; recipes are static (no images, no portion scaling)
 
 ## Changes
+- v0.5.1: theme switch in header (S.theme auto|light|dark → html[data-theme]; inline head script applies it before paint; CSS already used light-dark())
 - v0.5.0: backup export/import (JSON {app:'siyami',format:1,data}, import sanitized by cleanImport, confirm dialog), water counter (waterLog by local date, 60 days kept, goal 4–16), weekly report (7 days by fast end date vs previous 7), fasting stages (general info, labelled not medical), recipes 12→20. Lesson: async file reads in tests need expect() waits.
 - v0.4.0: reminders (Notification via sw.js, fired once per fast via S.fired; .ics export for iftar + daily start), iftar suggestions (shown when goal reached or ≤3h after a fast ended), edit start time (no future, ≤48h back). Fixed: [hidden] was overridden by display rules.
 - v0.3.0: brand identity added (brand/ logos+tokens+brand book, icons/ PNG 180/192/512 + SVG, manifest.webmanifest, mark in header). Design system artifact: https://claude.ai/artifact/M2rUD2qWBUea3jUTLHNdV9
@@ -41,4 +42,4 @@
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
-## Tests (last run 2026-12-04): 34/34 passed (3 runs in a row)
+## Tests (last run 2026-12-04): 37/37 passed (2 runs in a row)
