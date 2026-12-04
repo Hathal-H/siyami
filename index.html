@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صيامي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ ومشجّع، مثل رفيق يومي
+   IDEA: ساعة شمسية — الحلقة هي يومك من السحور للفطور
+   PICTURE: حلقة تقدّم كبيرة بلون الغروب
+   COLOUR and TYPE: برتقالي الغروب + حبر داكن + فيروزي للأكل؛ Tajawal + Plex Arabic
+   LAYOUT: عمود واحد بعرض الهاتف، تبويبات بالأسفل */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14121f);--ink:light-dark(#1d1b2e,#f3eff9);--mute:light-dark(#6b6880,#a7a2ba);--sun:#ff7a3d;--sunD:light-dark(#e45e20,#ff9a66);--eat:#0fa3a3;--card:light-dark(#f6f4fa,#1f1c2e);--line:light-dark(#e6e2ef,#2e2a42)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Tajawal,"IBM Plex Sans Arabic",sans-serif;font-weight:800;line-height:1.1;margin:0}
+.wrap{max-width:520px;margin:0 auto;padding:0 18px 110px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:14px;border:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--sun);color:#1d1b2e;padding:22px 18px 70px}
+.hero .in{max-width:520px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hero h1{font-size:34px}.hero p{margin:2px 0 0;font-size:14px;opacity:.8}
+.streak{background:#1d1b2e;color:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
+</style>
+<header class="hero"><div class="in"><div><h1>صيامي</h1><p>صيام متقطع، خطوة بخطوة</p></div><div class="streak" id="streak">٠ يوم متتالي</div></div></header>
+
+<main class="wrap">
+<style>
+.view{display:none}.view.on{display:block}
+.dial{background:var(--bg);border-radius:28px;margin-top:-50px;padding:18px;box-shadow:0 10px 30px light-dark(#1d1b2e22,#0008)}
+.ring{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .st{font-size:14px;color:var(--mute)}.ring .big{font-size:clamp(38px,11vw,52px)}
+.ring .pc{font-size:14px;color:var(--sunD);font-weight:600}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.times div{background:var(--card);border-radius:14px;padding:10px 12px}.times small{color:var(--mute);display:block;font-size:13px}
+.main{width:100%;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px}
+.main.stop{background:var(--sun);color:#1d1b2e}
+.plans{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin-top:18px}
+.plans button{flex:none;background:var(--card);color:var(--ink);padding:8px 16px;border:2px solid transparent}
+.plans button.on{border-color:var(--sun);background:light-dark(#fff1ea,#2b1f1a)}
+.plans b{display:block;font-family:Tajawal;font-size:20px}.plans span{font-size:12px;color:var(--mute)}
+h2{font-size:22px;margin:26px 0 10px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+</style>
+<section class="view on" id="v-timer">
+ <div class="dial">
+  <div class="ring">
+   <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--eat)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset .6s"/></svg>
+   <div class="c"><div class="st" id="state">وقت الأكل</div><div class="big num" id="clock">00:00:00</div><div class="pc" id="pct">ابدأ صيامك</div></div>
+  </div>
+  <div class="times"><div><small>بداية الصيام</small><span class="num" id="tStart">—</span></div><div><small>موعد الفطور</small><span class="num" id="tEnd">—</span></div></div>
+  <button class="main" id="go">ابدأ الصيام</button>
+ </div>
+ <h2>اختر خطتك</h2>
+ <div class="plans" id="plans"></div>
+ <p class="hint" id="planNote"></p>
+</section>
+
+<style>
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list small{color:var(--mute);display:block;font-size:13px}
+.ok{color:var(--eat);font-weight:600}.no{color:var(--sunD);font-weight:600}
+.del{background:none;color:var(--mute);min-width:44px;font-size:20px}
+.empty{color:var(--mute);text-align:center;padding:30px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+.stats div{background:var(--card);border-radius:16px;padding:12px;text-align:center}
+.stats .big{font-size:28px;display:block}.stats small{color:var(--mute);font-size:13px}
+</style>
+<section class="view" id="v-log">
+ <div class="stats" id="stats"></div>
+ <h2>سجل الصيام</h2>
+ <ul class="list" id="hist"></ul>
+</section>
+
+<style>
+.wform{display:flex;gap:8px;margin-top:20px}
+.wform input{flex:1;font:inherit;font-size:16px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.wform button{background:var(--sun);color:#1d1b2e;font-weight:600;padding:0 20px}
+.fig{position:relative;height:220px;background:var(--card);border-radius:18px;margin-top:14px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.wsum{display:flex;justify-content:space-between;margin-top:12px;font-size:15px}
+</style>
+<section class="view" id="v-weight">
+ <h2>الوزن</h2>
+ <form class="wform" id="wf"><input id="wIn" type="number" step="0.1" min="20" max="300" inputmode="decimal" placeholder="وزنك اليوم (كغ)" required><button>سجّل</button></form>
+ <div class="fig"><svg id="chart"></svg></div>
+ <div class="wsum" id="wsum"></div>
+ <ul class="list" id="wlist"></ul>
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;bottom:0;inset-inline:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;max-width:170px;background:none;color:var(--mute);font-weight:600}
+.tabs button.on{background:var(--card);color:var(--ink)}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<nav class="tabs"><button class="on" data-v="timer">المؤقت</button><button data-v="log">السجل</button><button data-v="weight">الوزن</button></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const PLANS=[{id:'13',h:13,n:'للمبتدئين، سهلة'},{id:'16',h:16,n:'الأشهر: 16 صيام و8 أكل'},{id:'18',h:18,n:'متوسطة'},{id:'20',h:20,n:'متقدمة: 4 ساعات أكل'},{id:'23',h:23,n:'وجبة واحدة باليوم'}];
+const $=id=>document.getElementById(id);
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const pad=n=>String(n).padStart(2,'0');
+const KEY='siyami-v1';
+let S={plan:'16',start:null,hist:[],weights:[]};
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT=t=>new Date(t).toLocaleTimeString('ar-IQ',{hour:'numeric',minute:'2-digit'});
+const fmtD=t=>new Date(t).toLocaleDateString('ar-IQ',{weekday:'short',day:'numeric',month:'short'});
+const plan=()=>PLANS.find(p=>p.id===S.plan)||PLANS[1];
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.remove('on'),2200)};
+
+function renderPlans(){
+ $('plans').innerHTML=PLANS.map(p=>`<button data-p="${p.id}" class="${p.id===S.plan?'on':''}"><b class="num">${ar(p.h)}:${ar(24-p.h)}</b><span>${p.n}</span></button>`).join('');
+ $('planNote').textContent=S.start?'تگدر تغيّر الخطة، والمؤقت الحالي راح يتحدث عليها.':'الرقم الأول ساعات الصيام، والثاني ساعات الأكل.';
+}
+$('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.plan=b.dataset.p;save();renderPlans();tick()});
+
+function tick(){
+ const C=326.7,arc=$('arc');
+ if(!S.start){$('state').textContent='وقت الأكل';$('clock').textContent='00:00:00';$('pct').textContent='ابدأ صيامك';arc.style.strokeDashoffset=C;arc.style.stroke='var(--eat)';$('tStart').textContent='—';$('tEnd').textContent='—';$('go').textContent='ابدأ الصيام';$('go').classList.remove('stop');return}
+ const goal=plan().h*3600e3,el=Date.now()-S.start,f=Math.min(el/goal,1);
+ const s=Math.floor(el/1000);
+ $('clock').textContent=`${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}`;
+ const done=el>=goal;
+ $('state').textContent=done?'خلّصت هدفك!':'صايم الآن';
+ const left=Math.max(0,goal-el),lh=Math.floor(left/3600e3),lm=Math.floor(left/60e3)%60;
+ $('pct').textContent=done?'تگدر تفطر هسه':`باقي ${ar(lh)} ساعة و${ar(lm)} دقيقة`;
+ arc.style.stroke=done?'var(--eat)':'var(--sun)';arc.style.strokeDashoffset=C*(1-f);
+ $('tStart').textContent=fmtT(S.start);$('tEnd').textContent=fmtT(S.start+goal);
+ $('go').textContent='أنهِ الصيام';$('go').classList.add('stop');
+}
+$('go').addEventListener('click',()=>{
+ if(!S.start){S.start=Date.now();save();toast('بدأ الصيام، بالتوفيق!')}
+ else{const end=Date.now(),hrs=(end-S.start)/3600e3,goal=plan().h;
+  S.hist.unshift({s:S.start,e:end,g:goal,h:+hrs.toFixed(2)});S.start=null;save();
+  toast(hrs>=goal?'أحسنت! وصلت هدفك':'انتهى الصيام، المرة الجاية أحسن');renderLog()}
+ renderPlans();tick();
+});
+
+function streak(){
+ const days=new Set(S.hist.filter(x=>x.h>=x.g).map(x=>new Date(x.e).toDateString()));
+ let n=0,d=new Date();
+ if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);
+ while(days.has(d.toDateString())){n++;d.setDate(d.getDate()-1)}
+ return n;
+}
+function renderLog(){
+ const H=S.hist,ok=H.filter(x=>x.h>=x.g).length;
+ const longest=H.reduce((m,x)=>Math.max(m,x.h),0),avg=H.length?H.reduce((a,x)=>a+x.h,0)/H.length:0;
+ $('stats').innerHTML=`<div><span class="big num">${ar(H.length)}</span><small>مرات الصيام</small></div><div><span class="big num">${ar(longest.toFixed(1))}</span><small>أطول صيام (ساعة)</small></div><div><span class="big num">${ar(H.length?Math.round(ok/H.length*100):0)}٪</span><small>نسبة الالتزام</small></div>`;
+ $('hist').innerHTML=H.length?H.map((x,i)=>`<li><div><b>${esc(fmtD(x.s))}</b><small class="num">${esc(fmtT(x.s))} ← ${esc(fmtT(x.e))} · هدف ${ar(x.g)} ساعة</small></div><span class="${x.h>=x.g?'ok':'no'} num">${ar(x.h.toFixed(1))} س</span><button class="del" data-i="${i}" aria-label="حذف">×</button></li>`).join(''):'<li class="empty">بعد ما سجّلت أي صيام. ابدأ من تبويب المؤقت.</li>';
+ $('streak').textContent=`${ar(streak())} يوم متتالي`;
+}
+$('hist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;const it=S.hist.splice(+b.dataset.i,1)[0];save();renderLog();undo(()=>{S.hist.splice(+b.dataset.i,0,it);save();renderLog()})});
+function undo(fn){toast('انحذف');undo.fn=fn}
+
+const chart=$('chart');
+function drawChart(){
+ const W=chart.clientWidth,Hh=chart.clientHeight,P=28;
+ const pts=[...S.weights].reverse();
+ if(pts.length<2){chart.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle" fill="var(--mute)" font-size="14">سجّل وزنين أو أكثر حتى يطلع الرسم</text>`;return}
+ const vs=pts.map(p=>p.v),mn=Math.min(...vs)-1,mx=Math.max(...vs)+1;
+ const x=i=>W-P-(i/(pts.length-1))*(W-2*P),y=v=>P+(mx-v)/(mx-mn)*(Hh-2*P);
+ const d=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+ const area=d+`L${x(pts.length-1)},${Hh-P}L${x(0)},${Hh-P}Z`;
+ chart.innerHTML=`<path d="${area}" fill="var(--sun)" opacity=".15"/><path d="${d}" fill="none" stroke="var(--sun)" stroke-width="3" stroke-linejoin="round"/>`+
+  pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--bg)" stroke="var(--sun)" stroke-width="2"/>`).join('')+
+  `<text x="${W-P}" y="${Hh-8}" font-size="12" fill="var(--mute)" text-anchor="start">${esc(fmtD(pts[0].t))}</text><text x="${P}" y="${Hh-8}" font-size="12" fill="var(--mute)" text-anchor="end">${esc(fmtD(pts[pts.length-1].t))}</text>`;
+}
+const ro=new ResizeObserver(drawChart);ro.observe(chart);
+function renderW(){
+ const w=S.weights;
+ $('wlist').innerHTML=w.map((p,i)=>`<li><span>${esc(fmtD(p.t))}</span><b class="num">${ar(p.v)} كغ</b><button class="del" data-i="${i}" aria-label="حذف">×</button></li>`).join('');
+ if(w.length>1){const diff=w[0].v-w[w.length-1].v;$('wsum').innerHTML=`<span>الحالي: <b class="num">${ar(w[0].v)} كغ</b></span><span class="${diff<=0?'ok':'no'} num">${diff<=0?'نزلت':'زدت'} ${ar(Math.abs(diff).toFixed(1))} كغ</span>`}
+ else $('wsum').textContent='';
+ drawChart();
+}
+$('wf').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('wIn').value);if(!(v>20&&v<300))return;S.weights.unshift({t:Date.now(),v:+v.toFixed(1)});save();$('wIn').value='';renderW();toast('انسجل الوزن')});
+$('wlist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;S.weights.splice(+b.dataset.i,1);save();renderW()});
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ document.querySelectorAll('.tabs button').forEach(t=>t.classList.toggle('on',t===b));
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+ if(b.dataset.v==='weight')drawChart();window.scrollTo(0,0)});
+
+renderPlans();renderLog();renderW();tick();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>
