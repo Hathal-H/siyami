@@ -17,8 +17,9 @@
    PICTURE: حلقة تقدّم كبيرة بلون الغروب
    COLOUR and TYPE: برتقالي الغروب + حبر داكن + فيروزي للأكل؛ Tajawal + Plex Arabic
    LAYOUT: عمود واحد بعرض الهاتف، تبويبات بالأسفل */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14121f);--ink:light-dark(#1d1b2e,#f3eff9);--mute:light-dark(#6b6880,#a7a2ba);--sun:#ff7a3d;--sunD:light-dark(#e45e20,#ff9a66);--eat:#0fa3a3;--card:light-dark(#f6f4fa,#1f1c2e);--line:light-dark(#e6e2ef,#2e2a42)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--sun:#ff7a3d;--eat:#0fa3a3;--bg:#ffffff;--ink:#1d1b2e;--mute:#6b6880;--sunD:#e45e20;--card:#f6f4fa;--line:#e6e2ef;--sel:#fff1ea;--shadow:#1d1b2e22}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14121f;--ink:#f3eff9;--mute:#a7a2ba;--sunD:#ff9a66;--card:#1f1c2e;--line:#2e2a42;--sel:#2b1f1a;--shadow:#00000088}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14121f;--ink:#f3eff9;--mute:#a7a2ba;--sunD:#ff9a66;--card:#1f1c2e;--line:#2e2a42;--sel:#2b1f1a;--shadow:#00000088}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
@@ -46,7 +47,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 <main class="wrap">
 <style>
 .view{display:none}.view.on{display:block}
-.dial{background:var(--bg);border-radius:28px;margin-top:-50px;padding:18px;box-shadow:0 10px 30px light-dark(#1d1b2e22,#0008)}
+.dial{background:var(--bg);border-radius:28px;margin-top:-50px;padding:18px;box-shadow:0 10px 30px var(--shadow)}
 .ring{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:0 auto}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
@@ -58,7 +59,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .main.stop{background:var(--sun);color:#1d1b2e}
 .plans{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin-top:18px}
 .plans button{flex:none;background:var(--card);color:var(--ink);padding:8px 16px;border:2px solid transparent}
-.plans button.on{border-color:var(--sun);background:light-dark(#fff1ea,#2b1f1a)}
+.plans button.on{border-color:var(--sun);background:var(--sel)}
 .plans b{display:block;font-family:Tajawal;font-size:20px}.plans span{font-size:12px;color:var(--mute)}
 h2{font-size:22px;margin:26px 0 10px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
@@ -78,7 +79,7 @@ h2{font-size:22px;margin:26px 0 10px}
 .stg li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--card);color:var(--mute);font-size:14px}
 .stg li b{color:var(--ink);display:block;font-size:15px}
 .stg li .h{flex:none;min-width:58px;font-weight:600}
-.stg li.now{background:light-dark(#fff1ea,#2b1f1a);outline:2px solid var(--sun);color:var(--ink)}
+.stg li.now{background:var(--sel);outline:2px solid var(--sun);color:var(--ink)}
 .stg li.past{opacity:.6}
 .water{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:12px}
 .wtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -203,7 +204,7 @@ h2{font-size:22px;margin:26px 0 10px}
 .rsearch{width:100%;font:inherit;font-size:16px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;margin-top:20px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px}
 .chips button{flex:none;background:var(--card);color:var(--ink);padding:0 16px;border:2px solid transparent;font-size:15px}
-.chips button.on{border-color:var(--sun);background:light-dark(#fff1ea,#2b1f1a)}
+.chips button.on{border-color:var(--sun);background:var(--sel)}
 .rcards{display:grid;gap:10px;margin-top:10px}
 .rcard{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:10px 12px;text-align:start;color:var(--ink);width:100%}
 .rcard .ic{flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-family:Tajawal;font-weight:800;font-size:22px;color:#1d1b2e}

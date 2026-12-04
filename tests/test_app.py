@@ -2,17 +2,36 @@
 import pathlib, pytest
 from playwright.sync_api import sync_playwright, expect
 
-URL = (pathlib.Path(__file__).parent.parent / "index.html").resolve().as_uri()
+import functools, http.server, threading
+
+ROOT = pathlib.Path(__file__).parent.parent
+
+class _Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+# Serve over http like GitHub Pages does. Opening index.html as a file:// page made
+# Chromium sometimes reload before localStorage was written, which failed tests at random.
+_srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Quiet, directory=str(ROOT)))
+threading.Thread(target=_srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{_srv.server_address[1]}/index.html"
+
+def settle(pg):
+    """Wait for web fonts so buttons stop shifting before the test taps them."""
+    pg.evaluate("document.fonts.ready.then(() => 1)")
+    pg.wait_for_timeout(50)
 
 @pytest.fixture
 def page():
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 390, "height": 844})
+        # No web fonts in tests: they arrive late and shift buttons under the test's taps.
+        pg.route(lambda url: "fonts.googleapis.com" in url or "fonts.gstatic.com" in url, lambda r: r.abort())
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(URL)
         pg.evaluate("localStorage.clear()"); pg.reload()
+        settle(pg)
         pg.errs = errs
         yield pg
         b.close()
@@ -122,6 +141,7 @@ def test_brand_assets_linked(page):
 def set_state(page, js):
     page.evaluate("s=JSON.parse(localStorage.getItem('siyami-v1')||'{}');" + js + ";localStorage.setItem('siyami-v1',JSON.stringify(s))")
     page.reload()
+    settle(page)
 
 def test_edit_start_time(page):
     page.click("#go"); page.click("#editStart")
@@ -297,3 +317,22 @@ def test_theme_applied_before_first_paint(page):
     set_state(page, "s.theme='dark'")
     # the inline head script sets it before the main script runs
     assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+
+# Safari 16 (iPhone 8 / 8 Plus / X max out at iOS 16) does not understand these.
+# One unknown CSS colour function blanked the cards and buttons on an iPhone 8 Plus (v0.5.1).
+OLD_SAFARI_UNSUPPORTED = ["light-dark(", "color-mix(", ":has(", "@container", "text-wrap",
+                          "??=", "||=", "&&=", ".at(", "findLast", "toSorted", "toReversed",
+                          "structuredClone", "Object.hasOwn", "(?<=", "(?<!", "dvh", "svh"]
+
+def test_no_features_old_iphones_cannot_run():
+    src = (pathlib.Path(__file__).parent.parent / "index.html").read_text(encoding="utf-8")
+    found = [f for f in OLD_SAFARI_UNSUPPORTED if f in src]
+    assert found == [], f"Safari 16 can't run: {found}"
+
+def test_dark_colours_without_light_dark(page):
+    page.emulate_media(color_scheme="dark")
+    assert bg(page) == "rgb(20, 18, 31)"
+    page.emulate_media(color_scheme="light")
+    assert bg(page) == "rgb(255, 255, 255)"
+    page.click("#thm"); page.click("#thm")  # ليلي
+    assert bg(page) == "rgb(20, 18, 31)"
