@@ -2,11 +2,13 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.2.3 — 2026-12-04
+- **Version studied:** v0.3.0 — 2026-12-04
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
 - `tests/test_app.py` — Playwright + pytest regression set
+- `brand/` logos, tokens.json, brand book
+- `icons/`, `manifest.webmanifest` install icons
 - `README.md`
 
 ## Data model (localStorage key `siyami-v1`)
@@ -29,9 +31,10 @@
 - No AI coach yet; recipes are static (no images, no portion scaling)
 
 ## Changes
+- v0.3.0: brand identity added (brand/ logos+tokens+brand book, icons/ PNG 180/192/512 + SVG, manifest.webmanifest, mark in header). Design system artifact: https://claude.ai/artifact/M2rUD2qWBUea3jUTLHNdV9
 - v0.2.3: back to the 'الغروب' palette (user's final choice: orange #FF7A3D fasting, teal #0FA3A3 eating/success)
 - v0.2.2: palette changed to 'نعناع ولبن' (mint #17805F/#2BB58A family fasting, coral #FF8C69 eating/success, #EEF7F3 cards); darker mint used for white-text contrast
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
-## Tests (last run 2026-12-04): 16/16 passed
+## Tests (last run 2026-12-04): 17/17 passed

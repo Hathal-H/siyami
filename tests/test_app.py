@@ -110,3 +110,11 @@ def test_old_saved_data_without_favs_still_loads(page):
 def test_four_tabs_fit_small_phone(page):
     page.set_viewport_size({"width": 360, "height": 740}); open_recipes(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 360
+
+def test_brand_assets_linked(page):
+    root = pathlib.Path(__file__).parent.parent
+    for sel, attr in [("link[rel=icon]", "href"), ("link[rel=manifest]", "href"), ("link[rel=apple-touch-icon]", "href")]:
+        href = page.locator(sel).get_attribute(attr)
+        assert (root / href).exists(), href
+    assert page.locator(".hero .brand .mark").count() == 1
+    assert page.locator(".hero h1").inner_text().strip() == "صيامي"

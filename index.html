@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>صيامي</title>
+<meta name="theme-color" content="#FF7A3D">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -28,10 +32,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 <style>
 .hero{background:var(--sun);color:#1d1b2e;padding:22px 18px 70px}
 .hero .in{max-width:520px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.hero h1{font-size:34px}.hero p{margin:2px 0 0;font-size:14px;opacity:.8}
+.hero h1{font-size:34px}.brand{display:flex;align-items:center;gap:10px}.brand .mark{width:34px;height:34px;flex:none}.hero p{margin:2px 0 0;font-size:14px;opacity:.8}
 .streak{background:#1d1b2e;color:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
 </style>
-<header class="hero"><div class="in"><div><h1>صيامي</h1><p>صيام متقطع، خطوة بخطوة</p></div><div class="streak" id="streak">٠ يوم متتالي</div></div></header>
+<header class="hero"><div class="in"><div><h1 class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8A24 24 0 1 1 8 32" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="15.03" cy="15.03" r="6" fill="currentColor"/></svg>صيامي</h1><p>صيام متقطع، خطوة بخطوة</p></div><div class="streak" id="streak">٠ يوم متتالي</div></div></header>
 
 <main class="wrap">
 <style>
