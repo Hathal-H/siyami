@@ -81,6 +81,20 @@ h2{font-size:22px;margin:26px 0 10px}
 .tg input{width:22px;height:22px;accent-color:var(--sun);flex:none}
 .wide{width:100%}.dl{flex:1 1 100%;font-size:14px;color:var(--mute)}
 #iftar .rcard{cursor:pointer}
+.hq{background:var(--card);border-radius:18px;padding:14px}
+.hq h3{font-family:Tajawal,sans-serif;font-size:20px;margin:6px 0 4px}
+.hqbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:10px}
+.hqbar i{display:block;height:100%;width:0;background:var(--sun);transition:width .3s}
+.hqopt{display:block;width:100%;text-align:right;margin-top:8px;padding:10px 14px;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-size:15px;line-height:1.5}
+.hqopt.sel{border-color:var(--sun);background:var(--sel)}
+.hqtag{display:inline-block;font-size:13px;padding:3px 12px;border-radius:999px;background:var(--sel);color:var(--sunD);font-weight:600}
+.hqsc{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:5px 0}
+.hqsc b{flex:0 0 130px;color:var(--ink);font-weight:400}
+.hqsc span{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.hqsc span i{display:block;height:100%;background:var(--sun)}
+.hqsc em{font-style:normal;flex:0 0 36px;text-align:left;color:var(--ink)}
+.hqtips{margin:0;padding-right:20px}.hqtips li{margin:3px 0}
+.hqplan{background:var(--bg);border-radius:14px;padding:10px 12px;margin:12px 0 0}
 .stg{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .stg li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--card);color:var(--mute);font-size:14px}
 .stg li b{color:var(--ink);display:block;font-size:15px}
@@ -138,6 +152,32 @@ h2{font-size:22px;margin:26px 0 10px}
    <div class="wbtn"><button class="ghost sq" id="wMinus" aria-label="شيل كوب">−</button><button class="save sq" id="wPlus" aria-label="ضيف كوب">+</button></div></div>
   <div class="drops" id="drops" aria-hidden="true"></div>
   <div class="srow"><label for="wGoal" class="dl">هدفك اليومي (أكواب)</label><input type="number" id="wGoal" min="4" max="16" step="1" inputmode="numeric"></div>
+ </div>
+ <h2>نمط جوعك</h2>
+ <div class="hq" id="hq">
+  <div id="hqStart">
+   <p style="margin:0 0 10px">٦ أسئلة سريعة تعرّفك شلون تجوع، وتقترحلك خطة تناسبك.</p>
+   <button class="save wide" id="hqGo">ابدأ الاختبار</button>
+  </div>
+  <div id="hqRun" hidden>
+   <div class="hqbar"><i id="hqPb"></i></div>
+   <div class="hint" id="hqNum"></div>
+   <h3 id="hqQ"></h3>
+   <div id="hqOpts" role="radiogroup"></div>
+   <p class="err" id="hqErr" role="alert"></p>
+   <div class="srow"><button class="ghost" id="hqBack" type="button">رجوع</button><button class="save" id="hqNext" type="button">التالي</button></div>
+  </div>
+  <div id="hqRes" hidden>
+   <span class="hqtag">نمط جوعك الأقرب</span>
+   <h3 id="hqName"></h3>
+   <p id="hqDesc" style="margin:0 0 10px;color:var(--mute)"></p>
+   <div id="hqScores"></div>
+   <h3 style="font-size:17px;margin:14px 0 4px">شنو يساعدك</h3>
+   <ul id="hqTips" class="hqtips"></ul>
+   <p id="hqPlan" class="hqplan"></p>
+   <div class="srow"><button class="save" id="hqUse" type="button"></button><button class="ghost" id="hqAgain" type="button">أعد الاختبار</button></div>
+  </div>
+  <p class="hint">معلومات عامة مبنية على تقسيم Mayo Clinic لأنماط السمنة، مو تشخيص ولا نصيحة طبية.</p>
  </div>
  <h2>اختر خطتك</h2>
  <div class="plans" id="plans"></div>
@@ -253,7 +293,7 @@ const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(2,'0');
 const KEY='siyami-v1';
-let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto'};
+let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto',hunger:null};
 const DEF=JSON.stringify(S);
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -267,7 +307,7 @@ function renderPlans(){
  $('plans').innerHTML=PLANS.map(p=>`<button data-p="${p.id}" class="${p.id===S.plan?'on':''}"><b class="num">${ar(p.h)}:${ar(24-p.h)}</b><span>${p.n}</span></button>`).join('');
  $('planNote').textContent=S.start?'تگدر تغيّر الخطة، والمؤقت الحالي راح يتحدث عليها.':'الرقم الأول ساعات الصيام، والثاني ساعات الأكل.';
 }
-$('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.plan=b.dataset.p;save();renderPlans();tick()});
+$('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.plan=b.dataset.p;save();renderPlans();renderHunger();tick()});
 
 function tick(){
  const C=326.7,arc=$('arc');
@@ -536,6 +576,7 @@ function cleanImport(d){
  if(typeof d.daily==='string'&&/^\d{2}:\d{2}$/.test(d.daily))o.daily=d.daily;
  if(num(d.waterGoal)&&d.waterGoal>=4&&d.waterGoal<=16)o.waterGoal=Math.round(d.waterGoal);
  if(['auto','light','dark'].includes(d.theme))o.theme=d.theme;
+ if(d.hunger&&typeof d.hunger==='object'&&['brain','gut','emo','slow'].indexOf(d.hunger.type)>=0&&num(d.hunger.at)){const sc={};['brain','gut','emo','slow'].forEach(k=>{const v=d.hunger.scores&&d.hunger.scores[k];sc[k]=num(v)&&v>=0&&v<=6?Math.round(v):0});o.hunger={type:d.hunger.type,scores:sc,at:d.hunger.at}}
  if(d.waterLog&&typeof d.waterLog==='object')for(const[k,v]of Object.entries(d.waterLog))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&num(v)&&v>=0&&v<=40)o.waterLog[k]=Math.round(v);
  return o;
 }
@@ -555,7 +596,7 @@ $('bkDlg').addEventListener('click',e=>{if(e.target.id==='bkDlg')closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bkDlg').hidden)closeDlg()});
 $('bkYes').addEventListener('click',()=>{
  if(!pending)return;S=pending;pending=null;save();$('bkDlg').hidden=true;
- applyTheme();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;stgKey='';iftarKey='';tick();
+ applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;stgKey='';iftarKey='';tick();
  toast('رجعت بياناتك');
 });
 
@@ -575,9 +616,55 @@ function applyTheme(){
 $('thm').addEventListener('click',()=>{S.theme=ORDER[(ORDER.indexOf(S.theme)+1)%3];save();applyTheme();toast('المظهر: '+THEMES[S.theme].n)});
 applyTheme();
 
+/* ---- v0.6: hunger-type quiz ---- */
+const HT={brain:{n:'تاكل هواية قبل لا تشبع',d:'إشارة الشبع عندك متأخرة، فتكمّل الأكل وانت بعدك ما حسيت إنك شبعت.',plan:'16',tips:['ابدأ وجبتك بشوربة أو سلطة كبيرة','كل على مهلك، والوجبة لا تقل عن ٢٠ دقيقة','صحن أصغر وكمية محددة من أول']},
+ gut:{n:'تجوع بسرعة بعد الأكل',d:'تشبع، بس بعد ساعة أو ساعتين ترجع تجوع.',plan:'13',tips:['خلي بكل وجبة بروتين (بيض، دجاج، لبن)','زيد الألياف: خضار، شوفان، بقوليات','ابدأ بخطة قصيرة وزيدها شوية شوية']},
+ emo:{n:'تاكل من المشاعر',d:'الملل أو الضغط أو الحزن هو اللي يحرك أكلك، مو الجوع.',plan:'16',tips:['قبل لا تاكل اسأل نفسك: جوعان لو ضايج؟','بدّل عادة الأكل بمشي قصير أو كوب ماي','لا تخلي سناكات جاهزة قدامك']},
+ slow:{n:'حرقك بطيء',d:'تاكل معقول، بس الوزن ينزل ببطء.',plan:'16',tips:['الحركة اليومية والمشي يفرقون هواية','تمارين مقاومة مرتين بالأسبوع','الالتزام بالصيام المتقطع بانتظام يساعد هنا']}};
+const HQ=[
+ {q:'شلون تحس بالأكل؟',a:[['أكمّل صحني وبعدني ما شبعت','brain'],['أشبع بس أرجع أجوع بسرعة','gut'],['آكل حتى لو مو جوعان','emo'],['آكل عادي وما أحس بمشكلة','slow']]},
+ {q:'بعد وجبة عادية، متى ترجع تجوع؟',a:[['بعد وقت طويل، بس لمن آكل آكل هواية','brain'],['خلال ساعة أو ساعتين','gut'],['يعتمد على مزاجي','emo'],['بعد ٤ ساعات أو أكثر','slow']]},
+ {q:'متى تاكل أكثر شي؟',a:[['بالعزايم والبوفيهات','brain'],['طول اليوم، شوية شوية','gut'],['لمن أكون ضايج أو زهگان','emo'],['بمواعيد الوجبات بس','slow']]},
+ {q:'شنو أصعب شي عليك بالرجيم؟',a:[['الكميات الصغيرة','brain'],['الجوع بين الوجبات','gut'],['الحلويات لمن أكون متضايق','emo'],['الوزن ما ينزل رغم الالتزام','slow']]},
+ {q:'شكد تتحرك باليوم؟',a:[['أتحرك عادي','brain'],['أتحرك عادي، بس أجوع من أتحرك','gut'],['حسب مزاجي','emo'],['قليل، أغلب وقتي گاعد','slow']]},
+ {q:'شلون نومك وضغطك؟',a:[['زينين','brain'],['زينين، بس أصحى جوعان','gut'],['ضغط هواية ونوم مو منتظم','emo'],['تعبان أغلب الوقت','slow']]}];
+let hqI=0,hqA=[];
+function hqShow(which){['hqStart','hqRun','hqRes'].forEach(id=>{$(id).hidden=id!==which})}
+function hqRender(){
+ const x=HQ[hqI];$('hqPb').style.width=Math.round(hqI/HQ.length*100)+'%';
+ $('hqNum').textContent=`سؤال ${ar(hqI+1)} من ${ar(HQ.length)}`;$('hqQ').textContent=x.q;$('hqErr').textContent='';
+ $('hqOpts').innerHTML=x.a.map((o,k)=>`<button type="button" class="hqopt${hqA[hqI]===k?' sel':''}" role="radio" aria-checked="${hqA[hqI]===k}" data-k="${k}">${o[0]}</button>`).join('');
+ $('hqBack').style.visibility=hqI?'visible':'hidden';$('hqNext').textContent=hqI===HQ.length-1?'شوف النتيجة':'التالي';
+}
+function renderHunger(){
+ const h=S.hunger;
+ if(!h||!HT[h.type]){hqShow('hqStart');return}
+ const top=HT[h.type],order=Object.keys(HT).sort((a,b)=>(h.scores[b]||0)-(h.scores[a]||0));
+ $('hqName').textContent=top.n;$('hqDesc').textContent=top.d;
+ $('hqScores').innerHTML=order.map(k=>{const pc=Math.round((h.scores[k]||0)/HQ.length*100);return `<div class="hqsc"><b>${HT[k].n}</b><span><i style="width:${pc}%"></i></span><em class="num">${ar(pc)}٪</em></div>`}).join('');
+ $('hqTips').innerHTML=top.tips.map(t=>`<li>${t}</li>`).join('');
+ const pl=PLANS.find(p=>p.id===top.plan);
+ $('hqPlan').textContent=`الخطة المقترحة إلك: ${ar(pl.h)}:${ar(24-pl.h)} (${pl.n}).`;
+ const using=S.plan===pl.id;$('hqUse').textContent=using?'هاي خطتك الحالية':'اختار هالخطة';$('hqUse').disabled=using;
+ hqShow('hqRes');
+}
+$('hqGo').addEventListener('click',()=>{hqI=0;hqA=[];hqRender();hqShow('hqRun')});
+$('hqAgain').addEventListener('click',()=>{hqI=0;hqA=[];hqRender();hqShow('hqRun')});
+$('hqOpts').addEventListener('click',e=>{const b=e.target.closest('.hqopt');if(!b)return;hqA[hqI]=+b.dataset.k;
+ [].forEach.call($('hqOpts').querySelectorAll('.hqopt'),o=>{const on=o===b;o.classList.toggle('sel',on);o.setAttribute('aria-checked',on)});$('hqErr').textContent=''});
+$('hqBack').addEventListener('click',()=>{if(hqI){hqI--;hqRender()}});
+$('hqNext').addEventListener('click',()=>{
+ if(hqA[hqI]===undefined){$('hqErr').textContent='اختار جواب أول';return}
+ if(hqI<HQ.length-1){hqI++;hqRender();return}
+ const sc={brain:0,gut:0,emo:0,slow:0};HQ.forEach((x,k)=>{sc[x.a[hqA[k]][1]]++});
+ const type=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
+ S.hunger={type,scores:sc,at:Date.now()};save();renderHunger();$('hq').scrollIntoView({block:'start'});toast('انحفظت نتيجتك');
+});
+$('hqUse').addEventListener('click',()=>{if(!S.hunger)return;S.plan=HT[S.hunger.type].plan;save();renderPlans();renderHunger();tick();toast('تغيّرت خطتك')});
+
 /* start-up: each part runs on its own, so one failure doesn't blank the whole app */
 const safe=f=>{try{f()}catch(err){setTimeout(()=>{throw err})}};
-[renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,tick].forEach(safe);
+[renderHunger,renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,tick].forEach(safe);
 setInterval(()=>safe(tick),1000);
 })();
 </script>

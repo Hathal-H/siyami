@@ -347,3 +347,58 @@ def test_error_box_shows_cause_and_app_keeps_working():
         pg.goto(URL)
         expect(pg.locator("#errbox")).to_contain_text("ResizeObserver")
         b.close()
+
+def answer_quiz(page, picks):
+    page.click("#hqGo")
+    for k in picks:
+        page.click(f"#hqOpts .hqopt[data-k='{k}']"); page.click("#hqNext")
+
+def test_hunger_quiz_needs_an_answer(page):
+    page.click("#hqGo"); page.click("#hqNext")
+    assert "اختار جواب" in page.locator("#hqErr").inner_text()
+    assert "١ من ٦" in page.locator("#hqNum").inner_text()
+
+def test_hunger_quiz_back_keeps_answer(page):
+    page.click("#hqGo"); page.click("#hqOpts .hqopt[data-k='2']"); page.click("#hqNext")
+    page.click("#hqBack")
+    assert page.locator("#hqOpts .hqopt.sel").get_attribute("data-k") == "2"
+
+def test_hunger_quiz_result_saved_and_plan_suggested(page):
+    answer_quiz(page, [1, 1, 1, 0, 1, 3])  # mostly "gut"
+    assert page.locator("#hqRes").is_visible()
+    assert page.locator("#hqName").inner_text() == "تجوع بسرعة بعد الأكل"
+    assert "١٣:١١" in page.locator("#hqPlan").inner_text()
+    page.click("#hqUse")
+    assert page.locator("#plans button.on").get_attribute("data-p") == "13"
+    assert page.locator("#hqUse").is_disabled()
+    page.reload()
+    assert page.locator("#hqRes").is_visible()
+    assert page.locator("#hqName").inner_text() == "تجوع بسرعة بعد الأكل"
+
+def test_hunger_quiz_retake(page):
+    answer_quiz(page, [2] * 6)
+    assert page.locator("#hqName").inner_text() == "تاكل من المشاعر"
+    page.click("#hqAgain")
+    assert page.locator("#hqRun").is_visible()
+    answer_quiz_rest = [3] * 6
+    for k in answer_quiz_rest:
+        page.click(f"#hqOpts .hqopt[data-k='{k}']"); page.click("#hqNext")
+    assert page.locator("#hqName").inner_text() == "حرقك بطيء"
+
+def test_hunger_result_in_backup(page, tmp_path):
+    answer_quiz(page, [0] * 6)
+    page.click(".tabs button[data-v=log]")
+    with page.expect_download() as d:
+        page.click("#bkExport")
+    f = tmp_path / "b.json"; d.value.save_as(f)
+    page.evaluate("localStorage.clear()"); page.reload(); settle(page)
+    assert page.locator("#hqStart").is_visible()
+    page.click(".tabs button[data-v=log]")
+    page.set_input_files("#bkFile", str(f))
+    expect(page.locator("#bkDlg")).to_be_visible(); page.click("#bkYes")
+    page.click(".tabs button[data-v=timer]")
+    assert page.locator("#hqName").inner_text() == "تاكل هواية قبل لا تشبع"
+
+def test_hunger_scores_show_percent(page):
+    answer_quiz(page, [1] * 6)
+    assert page.locator("#hqScores .hqsc").first.locator("em").inner_text() == "١٠٠٪"

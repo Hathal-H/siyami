@@ -2,7 +2,7 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.5.3 — 2026-12-05
+- **Version studied:** v0.6.0 — 2026-12-05
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
@@ -18,6 +18,7 @@
 - `weights[]`: `{t, v}` newest first
 - `notif {end,pre}`, `fired {pre,end}` (key = start-plan), `daily` 'HH:MM' (v0.4.0)
 - `waterGoal` (4–16), `waterLog {YYYY-MM-DD: n}` (v0.5.0)
+- `hunger {type, scores{brain,gut,emo,slow}, at}` or null (v0.6.0)
 - `favs[]`: favourite recipe ids (added v0.2.0; old saves without it still load)
 - Recipes are a static array `R` in index.html (20 items, cats: iftar 7 / main 9 / snack 4); nutrition is approximate per serving
 
@@ -37,6 +38,7 @@
 - No AI coach yet; recipes are static (no images, no portion scaling)
 
 ## Changes
+- v0.6.0: hunger-type quiz on timer tab (6 Qs → brain/gut/emo/slow, own wording based on Mayo Clinic obesity phenotypes; NOT Dr. Saif Al-Jarrah's paid «نظام الفطرة» content or animal names). Result in S.hunger {type,scores,at}, suggests a plan (gut→13, others→16), kept in backup (validated in cleanImport).
 - v0.5.3: iPhone 8 Plus still dead after v0.5.2 (CSS fixed, but no JS-rendered content and no taps → main script stops at start-up). Cause not found statically (no Safari 15/16-unsupported syntax). Changes: script is now a strict-mode IIFE (was a sloppy-mode block with function declarations, where JSC and V8 differ), start-up renders wrapped one by one (safe()), on-screen ES5 error reporter (#errbox) shows message + line + userAgent. Waiting for the user's screenshot of #errbox.
 - v0.5.2: FIX iPhone 8 Plus (iOS 16 / Safari 16): CSS light-dark() unsupported → all theme colours invalid → transparent cards/buttons/tab bar, ring gone. Replaced with plain vars + prefers-color-scheme media + [data-theme]. Added test that bans features Safari 16 lacks. Tests now served over http (file:// lost localStorage writes on reload at random) with web fonts blocked (late fonts shifted buttons).
 - v0.5.1: theme switch in header (S.theme auto|light|dark → html[data-theme]; inline head script applies it before paint; CSS already used light-dark())
@@ -48,4 +50,4 @@
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
-## Tests (last run 2026-12-04): 41/41 passed (2 runs in a row)
+## Tests (last run 2026-12-04): 47/47 passed
