@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>صيامي</title>
 <meta name="theme-color" content="#FF7A3D">
+<script>
+/* Error reporter: plain ES5 so it runs on any phone. Shows what broke so the user can send a screenshot. */
+(function(){var shown=0;function show(msg,src,line,col){if(shown++>4)return;var go=function(){var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.setAttribute('role','alert');b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#fff1ea;color:#1d1b2e;border-bottom:3px solid #ff7a3d;padding:10px 14px;font:13px/1.5 Tahoma,sans-serif;max-height:45vh;overflow:auto';b.innerHTML='<b style="font-size:15px">صار خطأ بالتطبيق، صوّر هذي الرسالة ودزها لكودي</b><pre dir="ltr" style="white-space:pre-wrap;margin:6px 0 0;font:12px/1.4 monospace;text-align:left"></pre>';document.body.appendChild(b)}var pre=b.getElementsByTagName('pre')[0];pre.textContent+=String(msg)+'\n  at line '+line+':'+col+'\n';if(shown===1)pre.textContent+=navigator.userAgent+'\n';};if(document.body)go();else document.addEventListener('DOMContentLoaded',go)}
+window.addEventListener('error',function(e){show(e.message||e.error,e.filename,e.lineno,e.colno)});
+window.addEventListener('unhandledrejection',function(e){show('Promise: '+(e.reason&&e.reason.message||e.reason),'',0,0)});})();
+</script>
 <script>try{var th=JSON.parse(localStorage.getItem('siyami-v1')||'{}').theme;if(th==='light'||th==='dark')document.documentElement.dataset.theme=th}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -240,7 +246,8 @@ h2{font-size:22px;margin:26px 0 10px}
 <div class="toast" id="toast"></div>
 
 <script>
-{
+(function(){
+'use strict';
 const PLANS=[{id:'13',h:13,n:'للمبتدئين، سهلة'},{id:'16',h:16,n:'الأشهر: 16 صيام و8 أكل'},{id:'18',h:18,n:'متوسطة'},{id:'20',h:20,n:'متقدمة: 4 ساعات أكل'},{id:'23',h:23,n:'وجبة واحدة باليوم'}];
 const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -568,8 +575,11 @@ function applyTheme(){
 $('thm').addEventListener('click',()=>{S.theme=ORDER[(ORDER.indexOf(S.theme)+1)%3];save();applyTheme();toast('المظهر: '+THEMES[S.theme].n)});
 applyTheme();
 
-renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();tick();setInterval(tick,1000);
-}
+/* start-up: each part runs on its own, so one failure doesn't blank the whole app */
+const safe=f=>{try{f()}catch(err){setTimeout(()=>{throw err})}};
+[renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,tick].forEach(safe);
+setInterval(()=>safe(tick),1000);
+})();
 </script>
 </body>
 </html>

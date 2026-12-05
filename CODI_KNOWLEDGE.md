@@ -2,7 +2,7 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.5.2 — 2026-12-04
+- **Version studied:** v0.5.3 — 2026-12-05
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
@@ -37,6 +37,7 @@
 - No AI coach yet; recipes are static (no images, no portion scaling)
 
 ## Changes
+- v0.5.3: iPhone 8 Plus still dead after v0.5.2 (CSS fixed, but no JS-rendered content and no taps → main script stops at start-up). Cause not found statically (no Safari 15/16-unsupported syntax). Changes: script is now a strict-mode IIFE (was a sloppy-mode block with function declarations, where JSC and V8 differ), start-up renders wrapped one by one (safe()), on-screen ES5 error reporter (#errbox) shows message + line + userAgent. Waiting for the user's screenshot of #errbox.
 - v0.5.2: FIX iPhone 8 Plus (iOS 16 / Safari 16): CSS light-dark() unsupported → all theme colours invalid → transparent cards/buttons/tab bar, ring gone. Replaced with plain vars + prefers-color-scheme media + [data-theme]. Added test that bans features Safari 16 lacks. Tests now served over http (file:// lost localStorage writes on reload at random) with web fonts blocked (late fonts shifted buttons).
 - v0.5.1: theme switch in header (S.theme auto|light|dark → html[data-theme]; inline head script applies it before paint; CSS already used light-dark())
 - v0.5.0: backup export/import (JSON {app:'siyami',format:1,data}, import sanitized by cleanImport, confirm dialog), water counter (waterLog by local date, 60 days kept, goal 4–16), weekly report (7 days by fast end date vs previous 7), fasting stages (general info, labelled not medical), recipes 12→20. Lesson: async file reads in tests need expect() waits.
@@ -47,4 +48,4 @@
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
-## Tests (last run 2026-12-04): 39/39 passed (5 runs in a row)
+## Tests (last run 2026-12-04): 41/41 passed (2 runs in a row)

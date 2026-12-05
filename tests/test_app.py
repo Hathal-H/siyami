@@ -336,3 +336,14 @@ def test_dark_colours_without_light_dark(page):
     assert bg(page) == "rgb(255, 255, 255)"
     page.click("#thm"); page.click("#thm")  # ليلي
     assert bg(page) == "rgb(20, 18, 31)"
+
+def test_error_box_hidden_when_all_is_well(page):
+    assert page.locator("#errbox").count() == 0
+
+def test_error_box_shows_cause_and_app_keeps_working():
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page()
+        pg.add_init_script("Object.defineProperty(window,'ResizeObserver',{value:undefined})")
+        pg.goto(URL)
+        expect(pg.locator("#errbox")).to_contain_text("ResizeObserver")
+        b.close()
