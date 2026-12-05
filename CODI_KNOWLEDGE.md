@@ -38,6 +38,7 @@
 - No AI coach yet; recipes are static (no images, no portion scaling)
 
 ## Changes
+- 2026-12-05: CONFIRMED by user — app works on iPhone 8 Plus (v0.6.0). So the v0.5.3 change fixed it: strict-mode IIFE instead of a sloppy-mode block with function declarations (JSC vs V8 difference), plus per-part start-up. Keep the script strict and keep the Safari-16 feature ban test.
 - v0.6.0: hunger-type quiz on timer tab (6 Qs → brain/gut/emo/slow, own wording based on Mayo Clinic obesity phenotypes; NOT Dr. Saif Al-Jarrah's paid «نظام الفطرة» content or animal names). Result in S.hunger {type,scores,at}, suggests a plan (gut→13, others→16), kept in backup (validated in cleanImport).
 - v0.5.3: iPhone 8 Plus still dead after v0.5.2 (CSS fixed, but no JS-rendered content and no taps → main script stops at start-up). Cause not found statically (no Safari 15/16-unsupported syntax). Changes: script is now a strict-mode IIFE (was a sloppy-mode block with function declarations, where JSC and V8 differ), start-up renders wrapped one by one (safe()), on-screen ES5 error reporter (#errbox) shows message + line + userAgent. Waiting for the user's screenshot of #errbox.
 - v0.5.2: FIX iPhone 8 Plus (iOS 16 / Safari 16): CSS light-dark() unsupported → all theme colours invalid → transparent cards/buttons/tab bar, ring gone. Replaced with plain vars + prefers-color-scheme media + [data-theme]. Added test that bans features Safari 16 lacks. Tests now served over http (file:// lost localStorage writes on reload at random) with web fonts blocked (late fonts shifted buttons).
