@@ -1,5 +1,5 @@
 """Regression tests for Siyami. Run: pip install pytest playwright && playwright install chromium && pytest tests"""
-import pathlib, pytest
+import json, pathlib, pytest
 from playwright.sync_api import sync_playwright, expect
 
 import functools, http.server, threading
@@ -471,3 +471,166 @@ def test_alarm_in_backup_and_calendar_has_sound(page):
         page.click("#icsDaily")
     txt = pathlib.Path(d.value.path()).read_text(encoding="utf-8")
     assert "ACTION:AUDIO" in txt and "RRULE:FREQ=DAILY" in txt
+
+# ---------- account + cloud sync (v0.8) ----------
+# A stand-in for Firebase with the same interface the app uses. It keeps its
+# "server" in localStorage so it survives reloads; seed it to play a 2nd device.
+FAKE_CLOUD = r"""
+(function(){
+  var seed = %s;
+  var db; try { db = JSON.parse(localStorage.getItem('__fakeDB')) } catch(e) {}
+  if (!db) db = seed || {accounts:{}, users:{}};
+  function persist(){ localStorage.setItem('__fakeDB', JSON.stringify(db)); }
+  persist();
+  var clone = function(x){ return x == null ? null : JSON.parse(JSON.stringify(x)); };
+  var me = null; try { me = JSON.parse(localStorage.getItem('__fakeAuth')); } catch(e) {}
+  var userCb = null, watchers = {};
+  window.__fakeOffline = false;
+  function err(code){ var e = new Error(code); e.code = code; return Promise.reject(e); }
+  window.__siyamiCloud = {
+    boot: Promise.resolve(),
+    onUser: function(cb){ userCb = cb; cb(me); },
+    signIn: function(e,p){ var a = db.accounts[e]; if (!a || a.p !== p) return err('auth/invalid-credential');
+      me = {uid:a.uid, email:e}; localStorage.setItem('__fakeAuth', JSON.stringify(me)); userCb(me); return Promise.resolve(); },
+    signUp: function(e,p){ if (db.accounts[e]) return err('auth/email-already-in-use'); if (p.length < 6) return err('auth/weak-password');
+      db.accounts[e] = {uid:'u'+Object.keys(db.accounts).length, p:p}; persist(); return this.signIn(e,p); },
+    reset: function(){ return Promise.resolve(); },
+    signOut: function(){ me = null; localStorage.removeItem('__fakeAuth'); userCb(null); return Promise.resolve(); },
+    get: function(uid){ if (window.__fakeOffline) return err('unavailable'); return Promise.resolve(clone(db.users[uid] || null)); },
+    put: function(uid, doc){ if (window.__fakeOffline) return err('unavailable');
+      window.__lastPut = clone(doc); db.users[uid] = clone(doc); persist(); return Promise.resolve(); },
+    watch: function(uid, cb){ watchers[uid] = cb; return function(){ delete watchers[uid]; }; }
+  };
+  window.__fakeRemote = function(uid, doc){ db.users[uid] = clone(doc); persist(); if (watchers[uid]) watchers[uid](clone(doc)); };
+})();
+"""
+
+def device(p, seed=None):
+    """A separate browser = a separate phone. Returns a page with the fake cloud."""
+    b = p.chromium.launch()
+    pg = b.new_page(viewport={"width": 390, "height": 844})
+    pg.route(lambda url: "fonts.googleapis.com" in url or "fonts.gstatic.com" in url, lambda r: r.abort())
+    errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.add_init_script(FAKE_CLOUD % (json.dumps(seed) if seed else "null"))
+    pg.goto(URL); pg.evaluate("localStorage.removeItem('siyami-v1');localStorage.removeItem('siyami-acct')"); pg.reload(); settle(pg)
+    pg.errs = errs; pg._browser = b
+    return pg
+
+def cloud_db(pg):
+    return pg.evaluate("JSON.parse(localStorage.getItem('__fakeDB'))")
+
+def put_state(pg, js):
+    pg.evaluate("s=JSON.parse(localStorage.getItem('siyami-v1')||'{}');" + js + ";localStorage.setItem('siyami-v1',JSON.stringify(s))")
+    pg.reload(); settle(pg)
+
+def sign(pg, email="a@test.iq", pw="secret1", new=False):
+    pg.click(".tabs button[data-v=log]")
+    pg.fill("#acEmail", email); pg.fill("#acPass", pw)
+    pg.click("#acUp" if new else "#acIn")
+
+H = "Date.now()-%d*3600e3"
+
+def test_account_validation_messages():
+    with sync_playwright() as p:
+        pg = device(p); pg.click(".tabs button[data-v=log]")
+        pg.fill("#acEmail", "not-an-email"); pg.click("#acIn")
+        assert "إيميل صحيح" in pg.locator("#acErr").inner_text()
+        pg.fill("#acEmail", "a@test.iq"); pg.fill("#acPass", "123"); pg.click("#acIn")
+        assert "٦ حروف" in pg.locator("#acErr").inner_text()
+        pg.fill("#acPass", "secret1"); pg.click("#acIn")
+        expect(pg.locator("#acErr")).to_contain_text("الإيميل أو كلمة السر غلط")
+        pg._browser.close()
+
+def test_signup_uploads_local_data():
+    with sync_playwright() as p:
+        pg = device(p)
+        put_state(pg, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}];s.plan='18'")
+        sign(pg, new=True)
+        expect(pg.locator("#acInV")).to_be_visible()
+        expect(pg.locator("#acSt")).to_contain_text("متزامن")
+        doc = cloud_db(pg)["users"]["u0"]
+        assert doc["v"] == 1 and isinstance(doc["updatedAt"], int)
+        assert set(doc.keys()) == {"v", "updatedAt", "state"}          # matches the Firestore rules
+        assert "fired" not in doc["state"]                             # device-only data stays local
+        assert len(doc["state"]["hist"]) == 1 and doc["state"]["plan"] == "18"
+        assert pg.errs == []
+        pg._browser.close()
+
+def test_signup_existing_email_message():
+    seed = {"accounts": {"a@test.iq": {"uid": "u0", "p": "secret1"}}, "users": {}}
+    with sync_playwright() as p:
+        pg = device(p, seed); sign(pg, new=True)
+        expect(pg.locator("#acErr")).to_contain_text("عنده حساب")
+        pg._browser.close()
+
+def test_second_device_gets_data_and_merges():
+    with sync_playwright() as p:
+        a = device(p)
+        put_state(a, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}];s.weights=[{{t:{H%30},v:80}}]")
+        sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        db = cloud_db(a)
+        b = device(p, db)                      # new phone, has its own unsynced fast
+        put_state(b, f"s.hist=[{{s:{H%70},e:{H%54},g:16,h:16}}]")
+        sign(b); expect(b.locator("#acSt")).to_contain_text("متزامن")
+        assert b.locator("#hist li:not(.empty)").count() == 2
+        b.click(".tabs button[data-v=weight]")
+        assert b.locator("#wlist li").count() == 1
+        assert len(cloud_db(b)["users"]["u0"]["state"]["hist"]) == 2
+        a._browser.close(); b._browser.close()
+
+def test_deletion_is_not_brought_back_by_other_device():
+    with sync_playwright() as p:
+        a = device(p)
+        put_state(a, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}},{{s:{H%70},e:{H%54},g:16,h:16}}]")
+        sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        b = device(p, cloud_db(a)); sign(b); expect(b.locator("#acSt")).to_contain_text("متزامن")
+        assert b.locator("#hist li:not(.empty)").count() == 2
+        a.locator("#hist .del").first.click()            # delete on phone A
+        a.wait_for_timeout(1600)                         # debounced upload
+        assert len(cloud_db(a)["users"]["u0"]["state"]["hist"]) == 1
+        b2 = device(p, cloud_db(a))                       # phone B still holds both locally
+        put_state(b2, "s.hist=" + json.dumps(b.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).hist")))
+        sign(b2); expect(b2.locator("#acSt")).to_contain_text("متزامن")
+        assert b2.locator("#hist li:not(.empty)").count() == 1
+        a._browser.close(); b._browser.close(); b2._browser.close()
+
+def test_live_update_from_other_device():
+    with sync_playwright() as p:
+        a = device(p); sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        doc = cloud_db(a)["users"]["u0"]
+        doc["state"]["plan"] = "20"; doc["updatedAt"] = doc["updatedAt"] + 60000
+        a.evaluate("d=>window.__fakeRemote('u0', d)", doc)
+        a.click(".tabs button[data-v=timer]")
+        expect(a.locator("#plans button.on")).to_have_attribute("data-p", "20")
+        a._browser.close()
+
+def test_offline_then_back_online():
+    with sync_playwright() as p:
+        a = device(p); sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        a.evaluate("window.__fakeOffline=true")
+        a.context.set_offline(True)
+        a.click(".tabs button[data-v=timer]"); a.click("#plans button[data-p='20']")
+        a.wait_for_timeout(1600); a.click(".tabs button[data-v=log]")
+        expect(a.locator("#acSt")).to_contain_text("ماكو نت")
+        assert cloud_db(a)["users"]["u0"]["state"]["plan"] == "16"
+        a.evaluate("window.__fakeOffline=false"); a.context.set_offline(False)
+        expect(a.locator("#acSt")).to_contain_text("متزامن")
+        assert cloud_db(a)["users"]["u0"]["state"]["plan"] == "20"
+        a._browser.close()
+
+def test_session_survives_reload_and_signout_keeps_data():
+    with sync_playwright() as p:
+        a = device(p)
+        put_state(a, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}]")
+        sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        a.reload(); settle(a); a.click(".tabs button[data-v=log]")
+        expect(a.locator("#acInV")).to_be_visible()
+        assert "a@test.iq" in a.locator("#acWho").inner_text()
+        a.click("#acOutB")
+        expect(a.locator("#acOut")).to_be_visible()
+        assert a.locator("#hist li:not(.empty)").count() == 1
+        a._browser.close()
+
+def test_no_firebase_download_without_account(page):
+    page.wait_for_timeout(500)
+    assert page.evaluate("[...document.scripts].filter(s=>s.src.includes('gstatic.com/firebasejs')).length") == 0

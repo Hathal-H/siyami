@@ -94,6 +94,12 @@ h2{font-size:22px;margin:26px 0 10px}
 .alring .save{background:var(--sun);color:#1d1b2e}.alring .ghost{background:transparent;color:var(--bg);border:2px solid var(--bg)}
 .alring .alx{position:absolute;top:8px;left:8px;min-width:44px;background:transparent;color:var(--bg);font-size:20px}
 .alring.pulse{animation:alp 1s ease-in-out 3}@keyframes alp{50%{transform:scale(1.03)}}
+.acct{background:var(--card);border-radius:18px;padding:14px}
+.acct .ghost{background:var(--bg)}
+.acform{display:grid;gap:6px}.acform label{font-size:14px;color:var(--mute)}
+.acform input{font:inherit;font-size:16px;padding:8px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;text-align:left}
+.linkb{background:none;color:var(--sunD);font-size:14px;justify-self:start;padding:0 4px}
+.acst{margin:6px 0 10px;font-weight:600}.acst.ok{color:var(--eat)}.acst.warn{color:var(--sunD)}
 .hq{background:var(--card);border-radius:18px;padding:14px}
 .hq h3{font-family:Tajawal,sans-serif;font-size:20px;margin:6px 0 4px}
 .hqbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:10px}
@@ -238,6 +244,27 @@ h2{font-size:22px;margin:26px 0 10px}
  </div>
  <h2>سجل الصيام</h2>
  <ul class="list" id="hist"></ul>
+ <h2>حسابك</h2>
+ <div class="acct" id="acct">
+  <div id="acOut">
+   <p class="hint" style="margin:0 0 8px">سجّل حتى تنحفظ بياناتك بالسحابة وتلگاها بأي جهاز. التطبيق يشتغل عادي بدون حساب.</p>
+   <form id="acForm" class="acform" novalidate>
+    <label for="acEmail">الإيميل</label>
+    <input id="acEmail" type="email" autocomplete="username" inputmode="email" dir="ltr" spellcheck="false" autocapitalize="off" required>
+    <label for="acPass">كلمة السر (٦ حروف أو أكثر)</label>
+    <input id="acPass" type="password" autocomplete="current-password" dir="ltr" required>
+    <p class="err" id="acErr" role="alert"></p>
+    <div class="srow"><button class="save" id="acIn" type="submit">سجّل دخول</button><button class="ghost" id="acUp" type="button">حساب جديد</button></div>
+    <button class="linkb" id="acReset" type="button">نسيت كلمة السر؟</button>
+   </form>
+  </div>
+  <div id="acInV" hidden>
+   <p style="margin:0">مسجّل بـ <b id="acWho" dir="ltr"></b></p>
+   <p class="acst" id="acSt" aria-live="polite"></p>
+   <div class="srow"><button class="ghost" id="acSync" type="button">زامن هسه</button><button class="ghost" id="acOutB" type="button">طلّع من الحساب</button></div>
+   <p class="hint">إذا طلعت من الحساب، بياناتك تبقى على هذا الجهاز.</p>
+  </div>
+ </div>
  <h2>نسخة احتياطية</h2>
  <div class="rem">
   <p class="hint" style="margin:0">بياناتك محفوظة بس بهذا المتصفح. صدّرها لملف واحتفظ بيه، وإذا بدّلت الموبايل استوردها.</p>
@@ -324,10 +351,15 @@ const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(2,'0');
 const KEY='siyami-v1';
-let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto',hunger:null,alarm:{on:false,mode:'fixed',snooze:0}};
+let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto',hunger:null,alarm:{on:false,mode:'fixed',snooze:0},updatedAt:0,deleted:{h:[],w:[]}};
 const DEF=JSON.stringify(S);
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* save(): a real change by the user — stamp it and send it to the cloud if signed in */
+const save=()=>{S.updatedAt=Date.now();saveLocal();cloudQueue()};
+/* deleted-item markers, so a deletion on one device isn't undone by another device's copy */
+function tomb(k,id){if(!S.deleted)S.deleted={h:[],w:[]};if(S.deleted[k].indexOf(id)<0)S.deleted[k].push(id);if(S.deleted[k].length>500)S.deleted[k].splice(0,S.deleted[k].length-500)}
+function untomb(k,id){if(!S.deleted)return;const i=S.deleted[k].indexOf(id);if(i>=0)S.deleted[k].splice(i,1)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtT=t=>new Date(t).toLocaleTimeString('ar-IQ',{hour:'numeric',minute:'2-digit'});
 const fmtD=t=>new Date(t).toLocaleDateString('ar-IQ',{weekday:'short',day:'numeric',month:'short'});
@@ -379,7 +411,7 @@ function renderLog(){
  $('hist').innerHTML=H.length?H.map((x,i)=>`<li><div><b>${esc(fmtD(x.s))}</b><small class="num">${esc(fmtT(x.s))} ← ${esc(fmtT(x.e))} · هدف ${ar(x.g)} ساعة</small></div><span class="${x.h>=x.g?'ok':'no'} num">${ar(x.h.toFixed(1))} س</span><button class="del" data-i="${i}" aria-label="حذف">×</button></li>`).join(''):'<li class="empty">بعد ما سجّلت أي صيام. ابدأ من تبويب المؤقت.</li>';
  $('streak').textContent=`${ar(streak())} يوم متتالي`;
 }
-$('hist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;const it=S.hist.splice(+b.dataset.i,1)[0];save();renderLog();undo(()=>{S.hist.splice(+b.dataset.i,0,it);save();renderLog()})});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;const it=S.hist.splice(+b.dataset.i,1)[0];tomb('h',it.s);save();renderLog();undo(()=>{S.hist.splice(+b.dataset.i,0,it);untomb('h',it.s);save();renderLog()})});
 function undo(fn){toast('انحذف');undo.fn=fn}
 
 const chart=$('chart');
@@ -404,7 +436,7 @@ function renderW(){
  drawChart();
 }
 $('wf').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('wIn').value);if(!(v>20&&v<300))return;S.weights.unshift({t:Date.now(),v:+v.toFixed(1)});save();$('wIn').value='';renderW();toast('انسجل الوزن')});
-$('wlist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;S.weights.splice(+b.dataset.i,1);save();renderW()});
+$('wlist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;tomb('w',S.weights[+b.dataset.i].t);S.weights.splice(+b.dataset.i,1);save();renderW()});
 
 const CATS=[{id:'all',n:'الكل'},{id:'iftar',n:'تفطير الصيام',c:'#ffb38a'},{id:'main',n:'وجبة رئيسية',c:'#7fd6d6'},{id:'snack',n:'سناك',c:'#f6d36b'},{id:'fav',n:'المفضلة'}];
 const R=[
@@ -501,8 +533,8 @@ $('nPre').addEventListener('change',e=>toggleNotif('pre',e.target.checked));
 function checkReminders(){
  if(!S.start)return;
  const end=S.start+plan().h*3600e3,now=Date.now(),k=String(S.start)+'-'+S.plan;
- if(S.notif.pre&&now>=end-30*60e3&&now<end&&S.fired.pre!==k){S.fired.pre=k;save();notify('باقي نص ساعة على الفطور','استعد، قربت توصل هدفك.')}
- if(S.notif.end&&now>=end&&S.fired.end!==k){S.fired.end=k;save();notify('خلّصت صيامك!','أحسنت. تگدر تفطر هسه، شوف اقتراحات الفطور.')}
+ if(S.notif.pre&&now>=end-30*60e3&&now<end&&S.fired.pre!==k){S.fired.pre=k;saveLocal();notify('باقي نص ساعة على الفطور','استعد، قربت توصل هدفك.')}
+ if(S.notif.end&&now>=end&&S.fired.end!==k){S.fired.end=k;saveLocal();notify('خلّصت صيامك!','أحسنت. تگدر تفطر هسه، شوف اقتراحات الفطور.')}
 }
 const icsDate=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
 function icsFile(name,lines){
@@ -565,9 +597,9 @@ function checkAlarm(){
  const A=S.alarm;if(!A||!A.on)return;
  if(S.start){$('alRing').hidden=true;return}
  const now=Date.now();
- if(A.snooze){if(now>=A.snooze){A.snooze=0;save();ring()}return}
+ if(A.snooze){if(now>=A.snooze){A.snooze=0;saveLocal();ring()}return}
  const n=nextAlarm(now);
- if(now>=n.at&&now<n.at+2*3600e3&&S.fired.alarm!==n.key){S.fired.alarm=n.key;save();ring();renderAlarm()}
+ if(now>=n.at&&now<n.at+2*3600e3&&S.fired.alarm!==n.key){S.fired.alarm=n.key;saveLocal();ring();renderAlarm()}
  const k=n.key+'|'+(S.start?1:0);if(k!==alarmKey){alarmKey=k;renderAlarm()}
 }
 $('alOn').addEventListener('change',e=>{S.alarm.on=e.target.checked;S.alarm.snooze=0;
@@ -577,8 +609,8 @@ $('alOn').addEventListener('change',e=>{S.alarm.on=e.target.checked;S.alarm.snoo
 $('dailyT').addEventListener('change',()=>{const n=nextAlarm();if(Date.now()>=n.at)S.fired.alarm=n.key;save();renderAlarm()});
 $('alTest').addEventListener('click',()=>{chime(1);toast('هذا صوت المنبّه')});
 $('alStart').addEventListener('click',()=>{$('alRing').hidden=true;S.alarm.snooze=0;if(!S.start)$('go').click()});
-$('alSnooze').addEventListener('click',()=>{S.alarm.snooze=Date.now()+10*60e3;save();$('alRing').hidden=true;renderAlarm();toast('رجّعته بعد ١٠ دقايق')});
-$('alDismiss').addEventListener('click',()=>{$('alRing').hidden=true;S.alarm.snooze=0;save();renderAlarm()});
+$('alSnooze').addEventListener('click',()=>{S.alarm.snooze=Date.now()+10*60e3;saveLocal();$('alRing').hidden=true;renderAlarm();toast('رجّعته بعد ١٠ دقايق')});
+$('alDismiss').addEventListener('click',()=>{$('alRing').hidden=true;S.alarm.snooze=0;saveLocal();renderAlarm()});
 $('icsDaily').addEventListener('click',()=>{
  const A=S.alarm;
  if(A.mode==='auto'&&S.hist[0]){
@@ -676,6 +708,11 @@ function cleanImport(d){
  if(d.alarm&&typeof d.alarm==='object')o.alarm={on:d.alarm.on===true,mode:d.alarm.mode==='auto'?'auto':'fixed',snooze:0};
  if(d.hunger&&typeof d.hunger==='object'&&['brain','gut','emo','slow'].indexOf(d.hunger.type)>=0&&num(d.hunger.at)){const sc={};['brain','gut','emo','slow'].forEach(k=>{const v=d.hunger.scores&&d.hunger.scores[k];sc[k]=num(v)&&v>=0&&v<=6?Math.round(v):0});o.hunger={type:d.hunger.type,scores:sc,at:d.hunger.at}}
  if(d.waterLog&&typeof d.waterLog==='object')for(const[k,v]of Object.entries(d.waterLog))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&num(v)&&v>=0&&v<=40)o.waterLog[k]=Math.round(v);
+ const ids=a=>(Array.isArray(a)?a:[]).filter(num).slice(-500);
+ if(d.deleted&&typeof d.deleted==='object')o.deleted={h:ids(d.deleted.h),w:ids(d.deleted.w)};
+ const dh=new Set(o.deleted.h),dw=new Set(o.deleted.w);
+ o.hist=o.hist.filter(x=>!dh.has(x.s));o.weights=o.weights.filter(x=>!dw.has(x.t));
+ o.updatedAt=num(d.updatedAt)?d.updatedAt:0;
  return o;
 }
 let pending=null;
@@ -693,7 +730,7 @@ $('bkNo').addEventListener('click',closeDlg);
 $('bkDlg').addEventListener('click',e=>{if(e.target.id==='bkDlg')closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bkDlg').hidden)closeDlg()});
 $('bkYes').addEventListener('click',()=>{
- if(!pending)return;S=pending;pending=null;save();$('bkDlg').hidden=true;
+ if(!pending)return;pending.fired=S.fired;S=pending;pending=null;save();$('bkDlg').hidden=true;
  applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick();
  toast('رجعت بياناتك');
 });
@@ -760,9 +797,112 @@ $('hqNext').addEventListener('click',()=>{
 });
 $('hqUse').addEventListener('click',()=>{if(!S.hunger)return;S.plan=HT[S.hunger.type].plan;save();renderPlans();renderHunger();tick();toast('تغيّرت خطتك')});
 
+/* ---- v0.8: account + cloud sync (Firebase Auth + Firestore, loaded only when needed) ---- */
+const FB_VER='10.14.1';
+const FB_CFG={apiKey:'AIzaSyA-8xnn3s-yRtg2RwwIge1PmcSlsaOl_4E',authDomain:'siyami-b88ab.firebaseapp.com',projectId:'siyami-b88ab',storageBucket:'siyami-b88ab.firebasestorage.app',messagingSenderId:'1047440531956',appId:'1:1047440531956:web:0549a3ef0b1db15f2319a1'};
+const ACCT_KEY='siyami-acct';
+var cloud=null,cloudBoot=null,cloudUser=null,cloudUnwatch=null,pushTimer=null,lastPushed=0,syncSt='off',lastSyncAt=0;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)})}
+function firebaseCloud(){
+ let auth,db;
+ const boot=(async()=>{
+  for(const f of ['app','auth','firestore'])await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${f}-compat.js`);
+  const fb=window.firebase;if(!fb.apps.length)fb.initializeApp(FB_CFG);auth=fb.auth();auth.languageCode='ar';db=fb.firestore();
+ })();
+ const ref=uid=>db.collection('users').doc(uid);
+ return{boot,
+  onUser:cb=>boot.then(()=>auth.onAuthStateChanged(u=>cb(u?{uid:u.uid,email:u.email}:null))),
+  signIn:(e,pw)=>boot.then(()=>auth.signInWithEmailAndPassword(e,pw)),
+  signUp:(e,pw)=>boot.then(()=>auth.createUserWithEmailAndPassword(e,pw)),
+  reset:e=>boot.then(()=>auth.sendPasswordResetEmail(e)),
+  signOut:()=>boot.then(()=>auth.signOut()),
+  get:uid=>boot.then(()=>ref(uid).get()).then(s=>s.exists?s.data():null),
+  put:(uid,doc)=>boot.then(()=>ref(uid).set(doc)),
+  watch:(uid,cb)=>ref(uid).onSnapshot(s=>{if(!s.metadata.hasPendingWrites)cb(s.exists?s.data():null)},()=>{})};
+}
+function getCloud(){
+ if(!cloud){cloud=window.__siyamiCloud||firebaseCloud();cloudBoot=Promise.resolve(cloud.boot).then(()=>{cloud.onUser(onCloudUser)})}
+ return cloudBoot.then(()=>cloud);
+}
+function cloudState(){const o=JSON.parse(JSON.stringify(S));delete o.fired;o.alarm.snooze=0;return o}
+function mergeState(L,Rm){
+ const newer=(Rm.updatedAt||0)>(L.updatedAt||0)?Rm:L,older=newer===Rm?L:Rm;
+ const o=JSON.parse(JSON.stringify(newer));
+ const uniq=a=>Array.from(new Set(a)).slice(-500);
+ o.deleted={h:uniq(L.deleted.h.concat(Rm.deleted.h)),w:uniq(L.deleted.w.concat(Rm.deleted.w))};
+ const dh=new Set(o.deleted.h),dw=new Set(o.deleted.w);
+ const union=(a,b,k)=>{const m=new Map();a.forEach(x=>m.set(x[k],x));b.forEach(x=>m.set(x[k],x));return Array.from(m.values())};
+ o.hist=union(older.hist,newer.hist,'s').filter(x=>!dh.has(x.s)).sort((a,b)=>b.s-a.s).slice(0,2000);
+ o.weights=union(older.weights,newer.weights,'t').filter(x=>!dw.has(x.t)).sort((a,b)=>b.t-a.t).slice(0,2000);
+ o.waterLog=Object.assign({},older.waterLog,newer.waterLog);
+ o.updatedAt=Math.max(L.updatedAt||0,Rm.updatedAt||0);
+ o.fired=S.fired;o.alarm.snooze=S.alarm.snooze;
+ return o;
+}
+function renderAll(){applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick()}
+function applyRemote(doc){
+ if(!doc||!doc.state||typeof doc.state!=='object')return false;
+ const rem=cleanImport(Object.assign({},doc.state,{updatedAt:doc.updatedAt}));
+ const before=JSON.stringify(cloudState());S=mergeState(S,rem);saveLocal();
+ const changed=JSON.stringify(cloudState())!==before;if(changed)renderAll();return changed;
+}
+function setSync(st){syncSt=st;if(st==='ok')lastSyncAt=Date.now();renderAcct()}
+function pushNow(){
+ if(!cloudUser||!cloud)return Promise.resolve();
+ clearTimeout(pushTimer);pushTimer=null;
+ if(!navigator.onLine){setSync('offline');return Promise.resolve()}
+ setSync('syncing');const doc={v:1,updatedAt:S.updatedAt||Date.now(),state:cloudState()};
+ return cloud.put(cloudUser.uid,doc).then(()=>{lastPushed=doc.updatedAt;setSync('ok')},()=>setSync(navigator.onLine?'error':'offline'));
+}
+function cloudQueue(){if(!cloudUser)return;clearTimeout(pushTimer);pushTimer=setTimeout(pushNow,1200);syncSt='pending';renderAcct()}
+async function fullSync(){
+ if(!cloudUser)return;setSync('syncing');
+ try{const doc=await cloud.get(cloudUser.uid);if(doc)applyRemote(doc);await pushNow()}catch(e){setSync(navigator.onLine?'error':'offline')}
+}
+function onCloudUser(u){
+ if(cloudUnwatch){try{cloudUnwatch()}catch(e){}cloudUnwatch=null}
+ cloudUser=u;
+ try{if(u)localStorage.setItem(ACCT_KEY,JSON.stringify(u));else localStorage.removeItem(ACCT_KEY)}catch(e){}
+ renderAcct();
+ if(!u){setSync('off');return}
+ fullSync().then(()=>{if(cloudUser&&cloudUser.uid===u.uid)cloudUnwatch=cloud.watch(u.uid,doc=>{if(doc&&doc.updatedAt!==lastPushed&&applyRemote(doc)){setSync('ok');if((S.updatedAt||0)>(doc.updatedAt||0))cloudQueue()}})});
+}
+window.addEventListener('online',()=>{if(cloudUser)fullSync()});
+function renderAcct(){
+ const inn=!!cloudUser;$('acOut').hidden=inn;$('acInV').hidden=!inn;if(!inn)return;
+ $('acWho').textContent=cloudUser.email||'';
+ const st=$('acSt');st.className='acst';
+ const m={syncing:'جاري المزامنة…',pending:'جاري المزامنة…',offline:'ماكو نت. التغييرات محفوظة بالجهاز وتترفع لمن يرجع النت.',error:'ما گدرت أزامن. دوس «زامن هسه» وجرّب مرة ثانية.',off:''};
+ if(syncSt==='ok'){st.classList.add('ok');st.textContent='✓ متزامن'+(lastSyncAt?' · '+fmtT(lastSyncAt):'')}
+ else{if(syncSt==='offline'||syncSt==='error')st.classList.add('warn');st.textContent=m[syncSt]||''}
+}
+const AUTH_ERR={'auth/invalid-email':'الإيميل مو صحيح.','auth/missing-email':'اكتب الإيميل.','auth/user-not-found':'الإيميل أو كلمة السر غلط.','auth/wrong-password':'الإيميل أو كلمة السر غلط.','auth/invalid-credential':'الإيميل أو كلمة السر غلط.','auth/invalid-login-credentials':'الإيميل أو كلمة السر غلط.','auth/email-already-in-use':'هذا الإيميل عنده حساب. دوس «سجّل دخول».','auth/weak-password':'كلمة السر لازم ٦ حروف أو أكثر.','auth/too-many-requests':'محاولات هواية. استنى شوية وجرّب.','auth/network-request-failed':'ماكو نت. تأكد من الاتصال وجرّب.','load':'ما گدرت أوصل للسيرفر. تأكد من النت وجرّب.'};
+const authMsg=e=>AUTH_ERR[(e&&e.code)||(e&&e.message)]||'صار خطأ. جرّب مرة ثانية.';
+function acBusy(on){['acIn','acUp','acReset'].forEach(id=>{$(id).disabled=on});$('acIn').textContent=on?'لحظة…':'سجّل دخول'}
+async function acDo(kind){
+ const em=$('acEmail').value.trim(),pw=$('acPass').value;$('acErr').textContent='';
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('acErr').textContent='اكتب إيميل صحيح.';$('acEmail').focus();return}
+ if(kind!=='reset'&&pw.length<6){$('acErr').textContent='كلمة السر لازم ٦ حروف أو أكثر.';$('acPass').focus();return}
+ acBusy(true);
+ try{const c=await getCloud();
+  if(kind==='in')await c.signIn(em,pw);
+  else if(kind==='up'){await c.signUp(em,pw);toast('انسوى حسابك')}
+  else{await c.reset(em);$('acErr').textContent='إذا الإيميل مسجّل، راح توصلك رسالة لتغيير كلمة السر.'}
+  if(kind!=='reset')$('acPass').value='';
+ }catch(e){$('acErr').textContent=authMsg(e)}
+ acBusy(false);
+}
+$('acForm').addEventListener('submit',e=>{e.preventDefault();acDo('in')});
+$('acUp').addEventListener('click',()=>{$('acPass').setAttribute('autocomplete','new-password');acDo('up')});
+$('acReset').addEventListener('click',()=>acDo('reset'));
+['acEmail','acPass'].forEach(id=>{$(id).addEventListener('input',()=>{$('acErr').textContent=''});$(id).addEventListener('focus',()=>{getCloud().catch(()=>{})},{once:true})});
+$('acSync').addEventListener('click',()=>fullSync());
+$('acOutB').addEventListener('click',()=>{if(cloud)cloud.signOut().then(()=>toast('طلعت من الحساب. بياناتك باقية هنا.'),()=>{})});
+(function(){let had=false;try{had=!!localStorage.getItem(ACCT_KEY)}catch(e){}if(had||window.__siyamiCloud)getCloud().catch(()=>setSync('offline'))})();
+
 /* start-up: each part runs on its own, so one failure doesn't blank the whole app */
 const safe=f=>{try{f()}catch(err){setTimeout(()=>{throw err})}};
-[renderAlarm,renderHunger,renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,tick].forEach(safe);
+[renderAcct,renderAlarm,renderHunger,renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,tick].forEach(safe);
 setInterval(()=>safe(tick),1000);
 })();
 </script>

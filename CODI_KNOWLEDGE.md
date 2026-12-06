@@ -2,7 +2,7 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.7.0 — 2026-12-06
+- **Version studied:** v0.8.0 — 2026-12-07
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
@@ -20,6 +20,7 @@
 - `waterGoal` (4–16), `waterLog {YYYY-MM-DD: n}` (v0.5.0)
 - `hunger {type, scores{brain,gut,emo,slow}, at}` or null (v0.6.0)
 - `alarm {on, mode, snooze}` (v0.7.0)
+- `updatedAt`, `deleted {h:[start ms], w:[t ms]}` (v0.8.0, sync bookkeeping)
 - `favs[]`: favourite recipe ids (added v0.2.0; old saves without it still load)
 - Recipes are a static array `R` in index.html (20 items, cats: iftar 7 / main 9 / snack 4); nutrition is approximate per serving
 
@@ -39,6 +40,7 @@
 - No AI coach yet; recipes are static (no images, no portion scaling)
 
 ## Changes
+- v0.8.0: account + sync. Firebase project `siyami-b88ab` (Spark/free, no Analytics/Gemini), Email/Password auth only (Google sign-in in an iOS home-screen app on GitHub Pages is unreliable: authDomain ≠ app domain), authorized domain hathal-h.github.io, Firestore (default) in me-central1 (Doha). Doc users/{uid} = {v:1, updatedAt:int, state:map}; rules: owner-only, keys hasOnly [state,updatedAt,v] (rules live in the console, copy in firestore.rules). SDK 10.14.1 compat from gstatic, loaded only when the user touches the account form or was signed in before (siyami-acct in localStorage). save() stamps S.updatedAt and queues a debounced push; saveLocal() for device-only writes (fired, snooze) so they never look newer. Merge: scalars from the newer doc; hist/weights union by s/t minus tombstones (S.deleted {h,w}, last 500); waterLog newer wins per day. Live updates via onSnapshot (ignores pending writes). Tests use window.__siyamiCloud fake (same interface) — real Firebase not reachable from the test sandbox.
 - v0.7.0: fasting-start alarm. S.alarm {on, mode fixed|auto, snooze}; fixed uses S.daily HH:MM, auto = last fast end + (24 − plan hours). Rings once per key (S.fired.alarm), only within 2h after due, never while fasting; enabling/changing late marks it fired so it doesn't ring at once. Sound = WebAudio chime (unlocked on first tap, needed on iOS) + vibrate + notify(); ring card with start/snooze/dismiss. Calendar .ics now has ACTION:AUDIO. Only rings while app open/in background — calendar for closed app.
 - 2026-12-05: CONFIRMED by user — app works on iPhone 8 Plus (v0.6.0). So the v0.5.3 change fixed it: strict-mode IIFE instead of a sloppy-mode block with function declarations (JSC vs V8 difference), plus per-part start-up. Keep the script strict and keep the Safari-16 feature ban test.
 - v0.6.0: hunger-type quiz on timer tab (6 Qs → brain/gut/emo/slow, own wording based on Mayo Clinic obesity phenotypes; NOT Dr. Saif Al-Jarrah's paid «نظام الفطرة» content or animal names). Result in S.hunger {type,scores,at}, suggests a plan (gut→13, others→16), kept in backup (validated in cleanImport).
@@ -53,4 +55,4 @@
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
-## Tests (last run 2026-12-04): 56/56 passed (3 runs in a row)
+## Tests (last run 2026-12-04): 65/65 passed (2 runs in a row)
