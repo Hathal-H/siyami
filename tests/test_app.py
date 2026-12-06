@@ -201,6 +201,7 @@ def test_calendar_file_for_iftar(page):
     assert "BEGIN:VCALENDAR" in txt and "TRIGGER:-PT30M" in txt and "موعد الفطور" in txt
 
 def test_daily_calendar_file(page):
+    page.click("label.tg:has(#alOn)")
     page.fill("#dailyT", "19:30")
     with page.expect_download() as d:
         page.click("#icsDaily")
@@ -402,3 +403,71 @@ def test_hunger_result_in_backup(page, tmp_path):
 def test_hunger_scores_show_percent(page):
     answer_quiz(page, [1] * 6)
     assert page.locator("#hqScores .hqsc").first.locator("em").inner_text() == "١٠٠٪"
+
+HM_AGO = """(m=>{const d=new Date(Date.now()-m*60e3);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')})"""
+
+def test_alarm_off_by_default_and_toggle_shows_settings(page):
+    assert not page.is_checked("#alOn")
+    assert page.locator("#alBody").is_hidden()
+    page.click("label.tg:has(#alOn)")
+    assert page.locator("#alBody").is_visible()
+    assert "المنبّه الجاي" in page.locator("#alNext").inner_text()
+    page.reload()
+    assert page.is_checked("#alOn")
+
+def test_alarm_rings_at_fixed_time_once(page):
+    set_state(page, f"s.alarm={{on:true,mode:'fixed',snooze:0}};s.daily={HM_AGO}(1);s.fired={{}};s.start=null")
+    expect(page.locator("#alRing")).to_be_visible()
+    page.click("#alDismiss")
+    assert page.locator("#alRing").is_hidden()
+    page.reload(); settle(page); page.wait_for_timeout(1200)
+    assert page.locator("#alRing").is_hidden()
+    assert "باچر" in page.locator("#alNext").inner_text()
+
+def test_alarm_not_when_already_fasting(page):
+    set_state(page, f"s.alarm={{on:true,mode:'fixed',snooze:0}};s.daily={HM_AGO}(1);s.fired={{}};s.start=Date.now()-3600e3")
+    page.wait_for_timeout(1200)
+    assert page.locator("#alRing").is_hidden()
+    assert "صايم" in page.locator("#alNext").inner_text()
+
+def test_alarm_start_button_starts_fast(page):
+    set_state(page, f"s.alarm={{on:true,mode:'fixed',snooze:0}};s.daily={HM_AGO}(1);s.fired={{}};s.start=null")
+    expect(page.locator("#alRing")).to_be_visible()
+    page.click("#alStart")
+    assert page.locator("#state").inner_text() == "صايم الآن"
+    assert page.locator("#alRing").is_hidden()
+
+def test_alarm_snooze_comes_back(page):
+    set_state(page, f"s.alarm={{on:true,mode:'fixed',snooze:0}};s.daily={HM_AGO}(1);s.fired={{}};s.start=null")
+    expect(page.locator("#alRing")).to_be_visible()
+    page.click("#alSnooze")
+    assert page.locator("#alRing").is_hidden()
+    snooze = page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).alarm.snooze")
+    assert snooze > page.evaluate("Date.now()") + 9 * 60e3
+    set_state(page, "s.alarm.snooze=Date.now()-1000")
+    expect(page.locator("#alRing")).to_be_visible()
+
+def test_alarm_auto_mode_follows_plan(page):
+    # last fast ended 8h05m ago on a 16:8 plan -> eating window over 5 min ago
+    set_state(page, "s.plan='16';s.start=null;s.hist=[{s:Date.now()-24.1*3600e3,e:Date.now()-(8*60+5)*60e3,g:16,h:16}];s.alarm={on:true,mode:'auto',snooze:0};s.fired={}")
+    expect(page.locator("#alRing")).to_be_visible()
+
+def test_alarm_auto_mode_waits_for_eating_window(page):
+    set_state(page, "s.plan='16';s.start=null;s.hist=[{s:Date.now()-18*3600e3,e:Date.now()-2*3600e3,g:16,h:16}];s.alarm={on:true,mode:'auto',snooze:0};s.fired={}")
+    page.wait_for_timeout(1200)
+    assert page.locator("#alRing").is_hidden()
+    assert "اليوم" in page.locator("#alNext").inner_text() or "باچر" in page.locator("#alNext").inner_text()
+    assert page.locator("#alAutoNote").is_visible()
+
+def test_alarm_enabling_late_does_not_ring_straight_away(page):
+    page.evaluate(f"document.getElementById('dailyT').value={HM_AGO}(5);document.getElementById('dailyT').dispatchEvent(new Event('change'))")
+    page.click("label.tg:has(#alOn)")
+    page.wait_for_timeout(1500)
+    assert page.locator("#alRing").is_hidden()
+
+def test_alarm_in_backup_and_calendar_has_sound(page):
+    page.click("label.tg:has(#alOn)")
+    with page.expect_download() as d:
+        page.click("#icsDaily")
+    txt = pathlib.Path(d.value.path()).read_text(encoding="utf-8")
+    assert "ACTION:AUDIO" in txt and "RRULE:FREQ=DAILY" in txt

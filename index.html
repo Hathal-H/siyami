@@ -81,6 +81,19 @@ h2{font-size:22px;margin:26px 0 10px}
 .tg input{width:22px;height:22px;accent-color:var(--sun);flex:none}
 .wide{width:100%}.dl{flex:1 1 100%;font-size:14px;color:var(--mute)}
 #iftar .rcard{cursor:pointer}
+.alarm{display:grid;gap:10px}
+#alBody{display:grid;gap:10px;padding:0 4px}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:4px}
+.seg label{flex:1;cursor:pointer}.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:10px;font-weight:600;color:var(--mute)}
+.seg input:checked+span{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px var(--shadow)}
+.seg input:focus-visible+span{outline:3px solid var(--sun)}
+.alnext{margin:0;font-weight:600;color:var(--sunD)}
+.alring{position:fixed;left:12px;right:12px;bottom:84px;z-index:15;background:var(--ink);color:var(--bg);border-radius:20px;padding:16px;box-shadow:0 10px 30px var(--shadow);max-width:500px;margin:0 auto}
+.alring b{font-family:Tajawal,sans-serif;font-size:22px}.alring p{margin:4px 0 12px}
+.alring .save{background:var(--sun);color:#1d1b2e}.alring .ghost{background:transparent;color:var(--bg);border:2px solid var(--bg)}
+.alring .alx{position:absolute;top:8px;left:8px;min-width:44px;background:transparent;color:var(--bg);font-size:20px}
+.alring.pulse{animation:alp 1s ease-in-out 3}@keyframes alp{50%{transform:scale(1.03)}}
 .hq{background:var(--card);border-radius:18px;padding:14px}
 .hq h3{font-family:Tajawal,sans-serif;font-size:20px;margin:6px 0 4px}
 .hqbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:10px}
@@ -188,8 +201,20 @@ h2{font-size:22px;margin:26px 0 10px}
   <label class="tg"><input type="checkbox" id="nPre"><span>ونبّهني قبلها بنص ساعة</span></label>
   <p class="hint" id="nStatus"></p>
   <button class="ghost wide" id="icsFast">ضيف موعد الفطور للتقويم</button>
-  <div class="srow"><label for="dailyT" class="dl">تذكير يومي ببداية الصيام</label><input type="time" id="dailyT" value="20:00"><button class="ghost" id="icsDaily">ضيفه للتقويم</button></div>
-  <p class="hint">تنبيهات المتصفح توصلك لمن يكون التطبيق مفتوح أو بالخلفية. التقويم يذكّرك حتى لو التطبيق مسدود.</p>
+  <div class="alarm">
+   <label class="tg"><input type="checkbox" id="alOn"><span>منبّه بداية الصيام</span></label>
+   <div id="alBody">
+    <div class="seg" role="radiogroup" aria-label="وقت المنبّه">
+     <label><input type="radio" name="alMode" value="fixed"><span>وقت ثابت</span></label>
+     <label><input type="radio" name="alMode" value="auto"><span>حسب خطتي</span></label>
+    </div>
+    <div class="srow" id="alFixed"><label for="dailyT" class="dl">كل يوم الساعة</label><input type="time" id="dailyT" value="20:00"></div>
+    <p class="hint" id="alAutoNote"></p>
+    <p class="alnext" id="alNext"></p>
+    <div class="srow"><button class="ghost" id="alTest" type="button">جرّب الصوت</button><button class="ghost" id="icsDaily" type="button">ضيفه للتقويم</button></div>
+   </div>
+  </div>
+  <p class="hint">التنبيهات والمنبّه يرنّون لمن يكون التطبيق مفتوح أو بالخلفية. التقويم يرن حتى لو التطبيق مسدود.</p>
  </div>
 </section>
 
@@ -284,6 +309,12 @@ h2{font-size:22px;margin:26px 0 10px}
 </style>
 <nav class="tabs"><button class="on" data-v="timer">المؤقت</button><button data-v="log">السجل</button><button data-v="recipes">الوصفات</button><button data-v="weight">الوزن</button></nav>
 <div class="toast" id="toast"></div>
+<div class="alring" id="alRing" hidden role="alertdialog" aria-labelledby="alRingT">
+ <b id="alRingT">وقت بداية الصيام</b>
+ <p>خلصت ساعات الأكل. ابدأ صيامك هسه.</p>
+ <button class="alx" id="alDismiss" type="button" aria-label="سكّر المنبّه">✕</button>
+ <div class="srow"><button class="save" id="alStart" type="button">ابدأ الصيام هسه</button><button class="ghost" id="alSnooze" type="button">أجّل ١٠ دقايق</button></div>
+</div>
 
 <script>
 (function(){
@@ -293,7 +324,7 @@ const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(2,'0');
 const KEY='siyami-v1';
-let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto',hunger:null};
+let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto',hunger:null,alarm:{on:false,mode:'fixed',snooze:0}};
 const DEF=JSON.stringify(S);
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -312,7 +343,7 @@ $('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function tick(){
  const C=326.7,arc=$('arc');
  $('editStart').hidden=!S.start||!$('startForm').hidden;
- checkReminders();renderIftar();renderStages();if(todayKey()!==waterDay)renderWater();
+ checkReminders();checkAlarm();renderIftar();renderStages();if(todayKey()!==waterDay)renderWater();
  if(!S.start){$('state').textContent='وقت الأكل';$('clock').textContent='00:00:00';$('pct').textContent='ابدأ صيامك';arc.style.strokeDashoffset=C;arc.style.stroke='var(--eat)';$('tStart').textContent='—';$('tEnd').textContent='—';$('go').textContent='ابدأ الصيام';$('go').classList.remove('stop');return}
  const goal=plan().h*3600e3,el=Date.now()-S.start,f=Math.min(el/goal,1);
  const s=Math.floor(el/1000);
@@ -487,10 +518,76 @@ $('icsFast').addEventListener('click',()=>{
 });
 $('dailyT').value=S.daily||'20:00';
 $('dailyT').addEventListener('change',e=>{S.daily=e.target.value;save()});
+/* ---- v0.7: fasting-start alarm ---- */
+const atTime=(day,hm)=>{const[h,m]=hm.split(':').map(Number);const d=new Date(day);d.setHours(h,m,0,0);return d.getTime()};
+function nextAlarm(now){
+ now=now||Date.now();const A=S.alarm;
+ if(A.mode==='auto'&&S.hist[0]){const at=S.hist[0].e+(24-plan().h)*3600e3;return{at,key:'a'+S.hist[0].e+'-'+S.plan}}
+ const hm=/^\d{2}:\d{2}$/.test(S.daily)?S.daily:'20:00';
+ let at=atTime(now,hm);const k=todayKey(new Date(at))+hm;
+ if(at<=now-2*3600e3||S.fired.alarm===k){at=atTime(now+864e5,hm)}
+ return{at,key:todayKey(new Date(at))+hm};
+}
+function whenText(at){
+ const d=new Date(at),now=new Date();const t=fmtT(at);
+ if(todayKey(d)===todayKey(now))return 'اليوم '+t;
+ const tm=new Date(now);tm.setDate(tm.getDate()+1);if(todayKey(d)===todayKey(tm))return 'باچر '+t;
+ return fmtD(at)+' '+t;
+}
+function renderAlarm(){
+ const A=S.alarm;$('alOn').checked=!!A.on;$('alBody').hidden=!A.on;
+ [].forEach.call(document.querySelectorAll('input[name=alMode]'),r=>{r.checked=r.value===A.mode});
+ $('alFixed').hidden=A.mode!=='fixed';
+ const noHist=A.mode==='auto'&&!S.hist[0];
+ $('alAutoNote').hidden=A.mode!=='auto';
+ $('alAutoNote').textContent=noHist?'بعد ما تخلص أول صيام، المنبّه يحسب وقته لحاله. لحد ذاك يرن على الوقت الثابت ('+ar(S.daily)+').':`يرن بعد ما تخلص ساعات الأكل (${ar(24-plan().h)} ساعات) من آخر فطور.`;
+ if(!A.on){$('alNext').textContent='';return}
+ if(S.start){$('alNext').textContent='انت صايم هسه. المنبّه يرجع بعد ما تفطر.';return}
+ const n=nextAlarm();$('alNext').textContent='المنبّه الجاي: '+whenText(A.snooze>Date.now()?A.snooze:n.at);
+}
+let actx=null;
+function audio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!actx)actx=new C();if(actx.state==='suspended')actx.resume();return actx}catch(e){return null}}
+document.addEventListener('click',function unlock(){audio();document.removeEventListener('click',unlock,true)},true);
+function chime(rounds){
+ const c=audio();if(!c)return;const t0=c.currentTime+.05;
+ for(let r=0;r<(rounds||3);r++)[523.25,659.25,783.99].forEach((f,i)=>{
+  const o=c.createOscillator(),g=c.createGain(),t=t0+r*1.1+i*.22;o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.5);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.55)});
+ try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}catch(e){}
+}
+function ring(){
+ $('alRing').hidden=false;$('alRing').classList.remove('pulse');void $('alRing').offsetWidth;$('alRing').classList.add('pulse');
+ chime(3);notify('وقت بداية الصيام','خلصت ساعات الأكل. افتح صيامي وابدأ صيامك.');
+}
+let alarmKey='';
+function checkAlarm(){
+ const A=S.alarm;if(!A||!A.on)return;
+ if(S.start){$('alRing').hidden=true;return}
+ const now=Date.now();
+ if(A.snooze){if(now>=A.snooze){A.snooze=0;save();ring()}return}
+ const n=nextAlarm(now);
+ if(now>=n.at&&now<n.at+2*3600e3&&S.fired.alarm!==n.key){S.fired.alarm=n.key;save();ring();renderAlarm()}
+ const k=n.key+'|'+(S.start?1:0);if(k!==alarmKey){alarmKey=k;renderAlarm()}
+}
+$('alOn').addEventListener('change',e=>{S.alarm.on=e.target.checked;S.alarm.snooze=0;
+ if(S.alarm.on){const n=nextAlarm();if(Date.now()>=n.at)S.fired.alarm=n.key;audio()}
+ save();renderAlarm();if(S.alarm.on&&canNotify()&&Notification.permission==='default'){try{Notification.requestPermission()}catch(err){}}});
+[].forEach.call(document.querySelectorAll('input[name=alMode]'),r=>r.addEventListener('change',()=>{S.alarm.mode=r.value;S.alarm.snooze=0;const n=nextAlarm();if(Date.now()>=n.at)S.fired.alarm=n.key;save();renderAlarm()}));
+$('dailyT').addEventListener('change',()=>{const n=nextAlarm();if(Date.now()>=n.at)S.fired.alarm=n.key;save();renderAlarm()});
+$('alTest').addEventListener('click',()=>{chime(1);toast('هذا صوت المنبّه')});
+$('alStart').addEventListener('click',()=>{$('alRing').hidden=true;S.alarm.snooze=0;if(!S.start)$('go').click()});
+$('alSnooze').addEventListener('click',()=>{S.alarm.snooze=Date.now()+10*60e3;save();$('alRing').hidden=true;renderAlarm();toast('رجّعته بعد ١٠ دقايق')});
+$('alDismiss').addEventListener('click',()=>{$('alRing').hidden=true;S.alarm.snooze=0;save();renderAlarm()});
 $('icsDaily').addEventListener('click',()=>{
+ const A=S.alarm;
+ if(A.mode==='auto'&&S.hist[0]){
+  const at=nextAlarm().at;
+  icsFile('siyami-start.ics',['BEGIN:VEVENT','UID:siyami-start-'+at+'@siyami','DTSTAMP:'+icsDate(Date.now()),'DTSTART:'+icsDate(at),'DTEND:'+icsDate(at+10*60e3),'SUMMARY:وقت بداية الصيام — صيامي','DESCRIPTION:خلصت ساعات الأكل. افتح صيامي ودوس «ابدأ الصيام».','BEGIN:VALARM','ACTION:AUDIO','TRIGGER:PT0M','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:وقت بداية الصيام','TRIGGER:PT0M','END:VALARM','END:VEVENT']);
+  toast('افتح الملف حتى ينضاف للتقويم');return}
  const v=$('dailyT').value;if(!/^\d{2}:\d{2}$/.test(v)){toast('اختار وقت');return}
  const d=new Date(),[hh,mm]=v.split(':');const st=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${hh}${mm}00`;
- icsFile('siyami-daily.ics',['BEGIN:VEVENT','UID:siyami-daily@siyami','DTSTAMP:'+icsDate(Date.now()),'DTSTART:'+st,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:وقت بداية الصيام — صيامي','DESCRIPTION:افتح صيامي ودوس «ابدأ الصيام».','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:وقت بداية الصيام','TRIGGER:PT0M','END:VALARM','END:VEVENT']);
+ icsFile('siyami-daily.ics',['BEGIN:VEVENT','UID:siyami-daily@siyami','DTSTAMP:'+icsDate(Date.now()),'DTSTART:'+st,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:وقت بداية الصيام — صيامي','DESCRIPTION:افتح صيامي ودوس «ابدأ الصيام».','BEGIN:VALARM','ACTION:AUDIO','TRIGGER:PT0M','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:وقت بداية الصيام','TRIGGER:PT0M','END:VALARM','END:VEVENT']);
  toast('افتح الملف حتى ينضاف للتقويم');
 });
 let iftarKey='';
@@ -576,6 +673,7 @@ function cleanImport(d){
  if(typeof d.daily==='string'&&/^\d{2}:\d{2}$/.test(d.daily))o.daily=d.daily;
  if(num(d.waterGoal)&&d.waterGoal>=4&&d.waterGoal<=16)o.waterGoal=Math.round(d.waterGoal);
  if(['auto','light','dark'].includes(d.theme))o.theme=d.theme;
+ if(d.alarm&&typeof d.alarm==='object')o.alarm={on:d.alarm.on===true,mode:d.alarm.mode==='auto'?'auto':'fixed',snooze:0};
  if(d.hunger&&typeof d.hunger==='object'&&['brain','gut','emo','slow'].indexOf(d.hunger.type)>=0&&num(d.hunger.at)){const sc={};['brain','gut','emo','slow'].forEach(k=>{const v=d.hunger.scores&&d.hunger.scores[k];sc[k]=num(v)&&v>=0&&v<=6?Math.round(v):0});o.hunger={type:d.hunger.type,scores:sc,at:d.hunger.at}}
  if(d.waterLog&&typeof d.waterLog==='object')for(const[k,v]of Object.entries(d.waterLog))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&num(v)&&v>=0&&v<=40)o.waterLog[k]=Math.round(v);
  return o;
@@ -596,7 +694,7 @@ $('bkDlg').addEventListener('click',e=>{if(e.target.id==='bkDlg')closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bkDlg').hidden)closeDlg()});
 $('bkYes').addEventListener('click',()=>{
  if(!pending)return;S=pending;pending=null;save();$('bkDlg').hidden=true;
- applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;stgKey='';iftarKey='';tick();
+ applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick();
  toast('رجعت بياناتك');
 });
 
@@ -664,7 +762,7 @@ $('hqUse').addEventListener('click',()=>{if(!S.hunger)return;S.plan=HT[S.hunger.
 
 /* start-up: each part runs on its own, so one failure doesn't blank the whole app */
 const safe=f=>{try{f()}catch(err){setTimeout(()=>{throw err})}};
-[renderHunger,renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,tick].forEach(safe);
+[renderAlarm,renderHunger,renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,tick].forEach(safe);
 setInterval(()=>safe(tick),1000);
 })();
 </script>

@@ -2,7 +2,7 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.6.0 — 2026-12-05
+- **Version studied:** v0.7.0 — 2026-12-06
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
@@ -19,6 +19,7 @@
 - `notif {end,pre}`, `fired {pre,end}` (key = start-plan), `daily` 'HH:MM' (v0.4.0)
 - `waterGoal` (4–16), `waterLog {YYYY-MM-DD: n}` (v0.5.0)
 - `hunger {type, scores{brain,gut,emo,slow}, at}` or null (v0.6.0)
+- `alarm {on, mode, snooze}` (v0.7.0)
 - `favs[]`: favourite recipe ids (added v0.2.0; old saves without it still load)
 - Recipes are a static array `R` in index.html (20 items, cats: iftar 7 / main 9 / snack 4); nutrition is approximate per serving
 
@@ -38,6 +39,7 @@
 - No AI coach yet; recipes are static (no images, no portion scaling)
 
 ## Changes
+- v0.7.0: fasting-start alarm. S.alarm {on, mode fixed|auto, snooze}; fixed uses S.daily HH:MM, auto = last fast end + (24 − plan hours). Rings once per key (S.fired.alarm), only within 2h after due, never while fasting; enabling/changing late marks it fired so it doesn't ring at once. Sound = WebAudio chime (unlocked on first tap, needed on iOS) + vibrate + notify(); ring card with start/snooze/dismiss. Calendar .ics now has ACTION:AUDIO. Only rings while app open/in background — calendar for closed app.
 - 2026-12-05: CONFIRMED by user — app works on iPhone 8 Plus (v0.6.0). So the v0.5.3 change fixed it: strict-mode IIFE instead of a sloppy-mode block with function declarations (JSC vs V8 difference), plus per-part start-up. Keep the script strict and keep the Safari-16 feature ban test.
 - v0.6.0: hunger-type quiz on timer tab (6 Qs → brain/gut/emo/slow, own wording based on Mayo Clinic obesity phenotypes; NOT Dr. Saif Al-Jarrah's paid «نظام الفطرة» content or animal names). Result in S.hunger {type,scores,at}, suggests a plan (gut→13, others→16), kept in backup (validated in cleanImport).
 - v0.5.3: iPhone 8 Plus still dead after v0.5.2 (CSS fixed, but no JS-rendered content and no taps → main script stops at start-up). Cause not found statically (no Safari 15/16-unsupported syntax). Changes: script is now a strict-mode IIFE (was a sloppy-mode block with function declarations, where JSC and V8 differ), start-up renders wrapped one by one (safe()), on-screen ES5 error reporter (#errbox) shows message + line + userAgent. Waiting for the user's screenshot of #errbox.
@@ -51,4 +53,4 @@
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
-## Tests (last run 2026-12-04): 47/47 passed
+## Tests (last run 2026-12-04): 56/56 passed (3 runs in a row)
