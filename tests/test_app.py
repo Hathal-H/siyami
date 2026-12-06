@@ -331,6 +331,7 @@ def test_no_features_old_iphones_cannot_run():
     assert found == [], f"Safari 16 can't run: {found}"
 
 def test_dark_colours_without_light_dark(page):
+    set_state(page, "s.palette='sunset'")
     page.emulate_media(color_scheme="dark")
     assert bg(page) == "rgb(20, 18, 31)"
     page.emulate_media(color_scheme="light")
@@ -712,3 +713,78 @@ def test_share_card_makes_a_png(page):
     data = pathlib.Path(d.path()).read_bytes()
     assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 5000
     assert page.errs == []
+
+
+# ---- v0.10: colour palettes ----
+def _rgb(c):
+    import re
+    return [int(x) for x in re.findall(r"\d+", c)[:3]]
+
+def _lum(c):
+    f = lambda v: (v/255)/12.92 if v/255 <= .03928 else (((v/255)+.055)/1.055)**2.4
+    r, g, b = [f(x) for x in _rgb(c)]
+    return .2126*r + .7152*g + .0722*b
+
+def _cr(a, b):
+    x, y = sorted([_lum(a), _lum(b)], reverse=True)
+    return (x+.05)/(y+.05)
+
+def test_new_user_gets_dijla_and_old_user_keeps_sunset(page):
+    assert page.evaluate("document.documentElement.dataset.pal") == "dijla"
+    assert bg(page) == "rgb(251, 245, 232)"
+    assert page.locator("#palTx").inner_text() == "دجلة"
+    page.evaluate("localStorage.setItem('siyami-v1', JSON.stringify({plan:'18', hist:[]}))"); page.reload(); settle(page)
+    assert page.evaluate("document.documentElement.dataset.pal") is None
+    assert page.locator("#palTx").inner_text() == "غروب"
+    assert bg(page) == "rgb(255, 255, 255)"
+
+def test_palette_button_cycles_and_persists(page):
+    seen = [page.locator("#palTx").inner_text()]
+    for _ in range(4):
+        page.click("#pal"); seen.append(page.locator("#palTx").inner_text())
+    assert seen == ["دجلة", "نعناع ولبن", "غروب", "تمر وليل", "دجلة"]
+    page.click("#pal"); page.reload(); settle(page)
+    assert page.locator("#palTx").inner_text() == "نعناع ولبن"
+    assert page.evaluate("document.documentElement.dataset.pal") == "mint"
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).palette") == "mint"
+
+def test_palette_changes_header_logo(page):
+    vbs = set()
+    for _ in range(4):
+        vbs.add(page.evaluate("document.querySelector('.hero .mark').innerHTML"))
+        page.click("#pal")
+    assert len(vbs) == 4
+
+@pytest.mark.parametrize("pal", ["sunset", "tamr", "dijla", "mint"])
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_every_palette_is_readable(page, pal, mode):
+    set_state(page, f"s.palette='{pal}';s.theme='{mode}'")
+    v = lambda n: page.evaluate(f"getComputedStyle(document.documentElement).getPropertyValue('--{n}').trim()")
+    px = lambda n: page.evaluate(f"(()=>{{const e=document.createElement('i');e.style.color='var(--{n})';document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c}})()")
+    for fg, bgc in [("ink", "bg"), ("ink", "card"), ("mute", "bg"), ("mute", "card"), ("sunD", "bg"), ("onsun", "sun"), ("onhero", "hero"), ("eat", "bg")]:
+        assert _cr(px(fg), px(bgc)) >= 4.5, f"{pal}/{mode}: {fg} on {bgc}"
+    assert page.errs == []
+
+@pytest.mark.parametrize("pal", ["tamr", "dijla", "mint"])
+def test_palette_share_card_and_theme_colour(page, pal):
+    set_state(page, f"s.palette='{pal}';s.hist=[{{s:Date.now()-17*3600e3,e:Date.now()-3600e3,g:16,h:16}}]")
+    hero = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--hero').trim()")
+    assert page.evaluate("document.querySelector('meta[name=theme-color]').content").lower() == hero.lower()
+    page.click('[data-v=log]')
+    with page.expect_download() as dl:
+        page.click("#shareBtn")
+    assert pathlib.Path(dl.value.path()).read_bytes()[:4] == b"\x89PNG"
+    assert page.errs == []
+
+def test_palette_in_backup_import_is_validated(page, tmp_path):
+    f = tmp_path / "b.json"
+    f.write_text('{"app":"siyami","format":1,"data":{"hist":[],"palette":"mint"}}', encoding="utf-8")
+    page.click('[data-v=log]'); page.set_input_files("#bkFile", str(f))
+    expect(page.locator("#bkDlg")).to_be_visible(); page.click("#bkYes")
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).palette") == "mint"
+    assert page.evaluate("document.documentElement.dataset.pal") == "mint"
+    f.write_text('{"app":"siyami","format":1,"data":{"hist":[],"palette":"<img src=x>"}}', encoding="utf-8")
+    page.set_input_files("#bkFile", str(f))
+    expect(page.locator("#bkDlg")).to_be_visible(); page.click("#bkYes")
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).palette") == "sunset"
+    assert page.evaluate("document.documentElement.dataset.pal") is None
