@@ -2,7 +2,7 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.8.0 — 2026-12-07
+- **Version studied:** v0.9.0 — 2026-12-07
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
@@ -56,3 +56,5 @@
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
 ## Tests (last run 2026-12-04): 65/65 passed (2 runs in a row)
+
+- v0.9.0: weekly challenge (derived from hist/waterLog/weights, no new state, so nothing to sync; week starts Saturday; 5 challenges rotate by week index = weeks since epoch % 5), month calendar view (mOff offset, max 24 months back), share card drawn on a 1080x1350 canvas (navigator.share with file when canShare, else PNG download). Tests (70 total) fix time with page.clock.set_fixed_time and mirror the week-index formula in Python.

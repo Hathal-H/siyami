@@ -127,6 +127,27 @@ h2{font-size:22px;margin:26px 0 10px}
 .drops{display:flex;flex-wrap:wrap;gap:6px}
 .drops i{width:22px;height:28px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--line)}
 .drops i.on{background:var(--eat)}
+.chal{background:var(--card);border-radius:18px;padding:14px}
+.chal h3{font-family:Tajawal,sans-serif;font-size:19px;margin:0 0 4px}
+.chal p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.chbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.chbar i{display:block;height:100%;background:var(--sun);transition:width .3s}
+.chbar.done i{background:var(--eat)}
+.chnum{display:flex;justify-content:space-between;margin-top:8px;font-size:14px}
+.month{background:var(--card);border-radius:18px;padding:14px}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mnav b{font-size:17px}
+.mnav button{background:var(--bg);color:var(--ink);min-width:44px;min-height:44px;font-size:20px;border:2px solid var(--line)}
+.mnav button:disabled{opacity:.35}
+.msum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px;margin-bottom:10px}
+.msum span{color:var(--mute)}.msum b{color:var(--ink)}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mgrid .wd{font-size:12px;color:var(--mute);text-align:center}
+.mgrid .d{aspect-ratio:1;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mute)}
+.mgrid .d.p{background:var(--sel);color:var(--sunD);font-weight:600}
+.mgrid .d.ok{background:var(--sun);color:#1d1b2e;font-weight:600}
+.mgrid .d.t{outline:2px solid var(--ink);outline-offset:-2px}
+.shareb{width:100%;margin-top:12px}
 .week{background:var(--card);border-radius:18px;padding:14px}
 .wsumm{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:15px;margin-bottom:10px}
 .bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:150px}
@@ -237,10 +258,19 @@ h2{font-size:22px;margin:26px 0 10px}
 </style>
 <section class="view" id="v-log">
  <div class="stats" id="stats"></div>
+ <button class="ghost shareb" id="shareBtn" type="button">شارك إنجازك (صورة)</button>
+ <h2>تحدّي الأسبوع</h2>
+ <div class="chal" id="chal"></div>
  <h2>هذا الأسبوع</h2>
  <div class="week">
   <div class="wsumm" id="wkSum"></div>
   <div class="bars" id="wkBars"></div>
+ </div>
+ <h2>الشهر</h2>
+ <div class="month">
+  <div class="mnav"><button id="mPrev" type="button" aria-label="الشهر السابق">›</button><b id="mTitle"></b><button id="mNext" type="button" aria-label="الشهر التالي">‹</button></div>
+  <div class="msum" id="mSum"></div>
+  <div class="mgrid" id="mGrid"></div>
  </div>
  <h2>سجل الصيام</h2>
  <ul class="list" id="hist"></ul>
@@ -404,7 +434,7 @@ function streak(){
  return n;
 }
 function renderLog(){
- renderWeek();
+ renderWeek();renderChal();renderMonth();
  const H=S.hist,ok=H.filter(x=>x.h>=x.g).length;
  const longest=H.reduce((m,x)=>Math.max(m,x.h),0),avg=H.length?H.reduce((a,x)=>a+x.h,0)/H.length:0;
  $('stats').innerHTML=`<div><span class="big num">${ar(H.length)}</span><small>مرات الصيام</small></div><div><span class="big num">${ar(longest.toFixed(1))}</span><small>أطول صيام (ساعة)</small></div><div><span class="big num">${ar(H.length?Math.round(ok/H.length*100):0)}٪</span><small>نسبة الالتزام</small></div>`;
@@ -686,6 +716,78 @@ function renderWeek(){
  $('wkBars').innerHTML=days.map((d,i)=>{const v=vals[i],h=v?Math.max(4,v/mx*100):0;return `<div class="bar${i===6?' today':''}"><span class="v num">${v?ar(v.toFixed(0)):''}</span><i class="${v?'':'z'}" style="height:${h}%"></i><b>${esc(d.toLocaleDateString('ar-IQ',{weekday:'short'}))}</b></div>`}).join('');
  $('wkBars').setAttribute('aria-label','ساعات الصيام لآخر ٧ أيام: '+vals.map(v=>ar(v.toFixed(1))).join('، '));
 }
+
+/* ---- v0.9: weekly challenge, month view, share card ---- */
+const DAY=864e5;
+function weekStart(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+1)%7);return x}
+const CHALS=[
+ {id:'days5',t:'٥ أيام وصلت هدفك',d:'اوصل هدف صيامك بـ ٥ أيام مختلفة هذا الأسبوع.',n:5,u:'يوم',f:(a,b)=>{const k=new Set();S.hist.forEach(x=>{if(x.e>=a&&x.e<b&&x.h>=x.g)k.add(todayKey(new Date(x.e)))});return k.size}},
+ {id:'long2',t:'صيامين ١٦ ساعة',d:'سوّي صيامين على الأقل كل واحد ١٦ ساعة أو أكثر.',n:2,u:'صيام',f:(a,b)=>S.hist.filter(x=>x.e>=a&&x.e<b&&x.h>=16).length},
+ {id:'water5',t:'ماي كافي ٥ أيام',d:'اوصل هدف الماي اليومي بـ ٥ أيام.',n:5,u:'يوم',f:(a,b)=>{let c=0;for(let t=a;t<b;t+=DAY){const k=todayKey(new Date(t));if((S.waterLog[k]||0)>=(S.waterGoal||8))c++}return c}},
+ {id:'weigh3',t:'سجّل وزنك ٣ مرات',d:'سجّل وزنك ٣ مرات هذا الأسبوع حتى تشوف الاتجاه.',n:3,u:'مرة',f:(a,b)=>S.weights.filter(x=>x.t>=a&&x.t<b).length},
+ {id:'hrs60',t:'٦٠ ساعة صيام',d:'اجمع ٦٠ ساعة صيام خلال الأسبوع.',n:60,u:'ساعة',f:(a,b)=>Math.floor(S.hist.filter(x=>x.e>=a&&x.e<b).reduce((q,x)=>q+x.h,0))}
+];
+function curChal(){const w=weekStart(new Date());return CHALS[Math.floor(Date.UTC(w.getFullYear(),w.getMonth(),w.getDate())/DAY/7)%CHALS.length]}
+function renderChal(){
+ const w=weekStart(new Date()),a=w.getTime(),e=new Date(w);e.setDate(e.getDate()+7);
+ const c=curChal(),v=Math.min(c.f(a,e.getTime()),c.n),done=v>=c.n,left=Math.max(0,Math.ceil((e.getTime()-Date.now())/DAY));
+ $('chal').innerHTML=`<h3>${c.t}${done?' ✓':''}</h3><p>${c.d}</p><div class="chbar${done?' done':''}" role="progressbar" aria-valuemin="0" aria-valuemax="${c.n}" aria-valuenow="${v}"><i style="width:${v/c.n*100}%"></i></div><div class="chnum num"><span>${ar(v)} من ${ar(c.n)} ${c.u}</span><span class="${done?'ok':''}">${done?'خلّصته، عاشت إيدك!':'باقي '+ar(left)+(left===1?' يوم':' أيام')}</span></div>`;
+}
+let mOff=0;
+function monthData(y,m){
+ const days={};let tot=0,cnt=0,ok=0,lg=0;
+ S.hist.forEach(x=>{const d=new Date(x.e);if(d.getFullYear()!==y||d.getMonth()!==m)return;
+  const k=d.getDate(),o=days[k]||(days[k]={h:0,ok:false});o.h+=x.h;if(x.h>=x.g){o.ok=true;ok++}tot+=x.h;cnt++;if(x.h>lg)lg=x.h});
+ return {days,tot,cnt,ok,lg};
+}
+function renderMonth(){
+ const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth()+mOff,1),y=d0.getFullYear(),m=d0.getMonth();
+ const md=monthData(y,m),dim=new Date(y,m+1,0).getDate(),lead=(d0.getDay()+1)%7;
+ $('mTitle').textContent=d0.toLocaleDateString('ar-IQ',{month:'long',year:'numeric'});
+ $('mNext').disabled=mOff>=0;
+ const dd=Object.keys(md.days).length;
+ $('mSum').innerHTML=`<div><span>أيام صمتها: </span><b class="num">${ar(dd)}</b></div><div><span>مجموع الساعات: </span><b class="num">${ar(md.tot.toFixed(0))}</b></div><div><span>وصلت الهدف: </span><b class="num">${ar(md.ok)} من ${ar(md.cnt)}</b></div><div><span>أطول صيام: </span><b class="num">${ar(md.lg.toFixed(1))} س</b></div>`;
+ let h='';
+ for(let i=0;i<7;i++){const w=new Date(2024,0,6+i);h+=`<span class="wd">${esc(w.toLocaleDateString('ar-IQ',{weekday:'narrow'}))}</span>`}
+ for(let i=0;i<lead;i++)h+='<span></span>';
+ for(let k=1;k<=dim;k++){const o=md.days[k],t=mOff===0&&k===now.getDate();h+=`<span class="d num${o?(o.ok?' ok':' p'):''}${t?' t':''}">${ar(k)}</span>`}
+ $('mGrid').innerHTML=h;
+}
+$('mPrev').addEventListener('click',()=>{if(mOff>-24){mOff--;renderMonth()}});
+$('mNext').addEventListener('click',()=>{if(mOff<0){mOff++;renderMonth()}});
+
+function drawShare(){
+ const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffb38a');g.addColorStop(.45,'#ff7a3d');g.addColorStop(1,'#1d1b2e');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.beginPath();x.arc(W/2,640,330,0,Math.PI*2);x.fillStyle='rgba(255,255,255,.14)';x.fill();
+ x.direction='rtl';x.textAlign='center';
+ const F='Tajawal,"Segoe UI",Tahoma,Arial,sans-serif';
+ const t=(s,y,sz,w,col)=>{x.font=`${w} ${sz}px ${F}`;x.fillStyle=col;x.fillText(s,W/2,y)};
+ const H7=S.hist.filter(q=>q.e>=Date.now()-7*DAY),hrs=H7.reduce((a,q)=>a+q.h,0);
+ const ok=S.hist.filter(q=>q.h>=q.g).length,pct=S.hist.length?Math.round(ok/S.hist.length*100):0;
+ t('صيامي',170,96,800,'#1d1b2e');
+ t('إنجازي بالصيام المتقطع',250,44,500,'#1d1b2e');
+ t(ar(streak()),700,300,800,'#1d1b2e');
+ t('يوم متتالي',790,64,700,'#1d1b2e');
+ const cols=[[ar(hrs.toFixed(0)),'ساعة هالأسبوع'],[ar(pct)+'٪','نسبة الالتزام'],[ar(S.hist.length),'مرات الصيام']];
+ cols.forEach((q,i)=>{const cx=W-(i*2+1)*W/6;x.textAlign='center';x.font=`800 78px ${F}`;x.fillStyle='#ffffff';x.fillText(q[0],cx,1040);x.font=`500 34px ${F}`;x.fillStyle='#ffd9c4';x.fillText(q[1],cx,1100)});
+ x.textAlign='center';x.font=`500 34px ${F}`;x.fillStyle='#ffd9c4';x.fillText('hathal-h.github.io/siyami',W/2,1270);
+ return c;
+}
+async function shareCard(){
+ try{if(document.fonts&&document.fonts.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))])}catch(e){}
+ const c=drawShare();
+ c.toBlob(async b=>{
+  if(!b){toast('ما كدرت أسوي الصورة');return}
+  const name=`siyami-${todayKey()}.png`;
+  try{const f=new File([b],name,{type:'image/png'});
+   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'صيامي'});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('انحفظت الصورة');
+ },'image/png');
+}
+$('shareBtn').addEventListener('click',()=>{shareCard()});
 
 $('bkExport').addEventListener('click',()=>{
  const data={app:'siyami',format:1,exportedAt:new Date().toISOString(),data:S};

@@ -634,3 +634,81 @@ def test_session_survives_reload_and_signout_keeps_data():
 def test_no_firebase_download_without_account(page):
     page.wait_for_timeout(500)
     assert page.evaluate("[...document.scripts].filter(s=>s.src.includes('gstatic.com/firebasejs')).length") == 0
+
+# ---- v0.9: weekly challenge, month view, share card ----
+import datetime as _dt, math as _m
+
+def _chal_index(day):
+    """Same formula as the app: week starts on Saturday, index = weeks since epoch % 5."""
+    d = _dt.date.fromisoformat(day)
+    ws = d - _dt.timedelta(days=(d.weekday() + 2) % 7)   # Mon=0 -> Sat start
+    return (_dt.date.toordinal(ws) - _dt.date(1970, 1, 1).toordinal()) // 7 % 5
+
+def _find_week(idx):
+    d = _dt.date(2026, 6, 6)
+    while _chal_index(d.isoformat()) != idx: d += _dt.timedelta(days=7)
+    return d          # a Saturday: first day of a week with that challenge
+
+def _fixed(page, when):
+    page.clock.set_fixed_time(when); page.reload(); settle(page)
+
+def test_challenge_starts_empty_and_is_stable_within_week(page):
+    sat = _find_week(0)
+    _fixed(page, _dt.datetime.combine(sat + _dt.timedelta(days=2), _dt.time(12, 0)))
+    page.click('[data-v=log]')
+    expect(page.locator("#chal h3")).to_contain_text("٥ أيام")
+    expect(page.locator(".chnum")).to_contain_text("٠ من ٥")
+    _fixed(page, _dt.datetime.combine(sat + _dt.timedelta(days=6), _dt.time(23, 0)))
+    page.click('[data-v=log]')
+    expect(page.locator("#chal h3")).to_contain_text("٥ أيام")
+
+def test_challenge_days5_completes(page):
+    sat = _find_week(0)
+    now = _dt.datetime.combine(sat + _dt.timedelta(days=5), _dt.time(12, 0))
+    _fixed(page, now)
+    ms = lambda d: int(_dt.datetime.combine(sat + _dt.timedelta(days=d), _dt.time(8, 0)).timestamp() * 1000)
+    rows = ",".join(f"{{s:{ms(d)}-16*3600e3,e:{ms(d)},g:16,h:16}}" for d in range(0, 5))
+    set_state(page, f"s.hist=[{rows}]"); _fixed(page, now)
+    page.click('[data-v=log]')
+    expect(page.locator("#chal h3")).to_contain_text("✓")
+    expect(page.locator(".chnum")).to_contain_text("٥ من ٥")
+
+def test_challenge_hours_counts_only_this_week(page):
+    sat = _find_week(4)       # the 60-hours week
+    now = _dt.datetime.combine(sat + _dt.timedelta(days=3), _dt.time(12, 0))
+    _fixed(page, now)
+    ms = lambda d: int(_dt.datetime.combine(sat + _dt.timedelta(days=d), _dt.time(8, 0)).timestamp() * 1000)
+    set_state(page, f"s.hist=[{{s:{ms(1)}-20*3600e3,e:{ms(1)},g:16,h:20}},{{s:{ms(-3)}-30*3600e3,e:{ms(-3)},g:16,h:30}}]")
+    _fixed(page, now)
+    page.click('[data-v=log]')
+    expect(page.locator("#chal h3")).to_contain_text("٦٠ ساعة")
+    expect(page.locator(".chnum")).to_contain_text("٢٠ من ٦٠")   # last week's 30 h is not counted
+
+def test_month_view_marks_days_and_navigates(page):
+    now = _dt.datetime(2026, 12, 15, 12, 0)
+    _fixed(page, now)
+    ms = lambda y, m, d: int(_dt.datetime(y, m, d, 8, 0).timestamp() * 1000)
+    set_state(page, f"s.hist=[{{s:{ms(2026,12,3)}-17*3600e3,e:{ms(2026,12,3)},g:16,h:17}},{{s:{ms(2026,12,5)}-10*3600e3,e:{ms(2026,12,5)},g:16,h:10}},{{s:{ms(2026,11,20)}-16*3600e3,e:{ms(2026,11,20)},g:16,h:16}}]")
+    _fixed(page, now)
+    page.click('[data-v=log]')
+    assert page.locator("#mGrid .d").count() == 31
+    assert page.locator("#mGrid .d.ok").count() == 1 and page.locator("#mGrid .d.p").count() == 1
+    expect(page.locator("#mGrid .d.t")).to_have_text("١٥")
+    expect(page.locator("#mSum")).to_contain_text("٢٧")           # 17 + 10 hours
+    expect(page.locator("#mNext")).to_be_disabled()
+    page.click("#mPrev")
+    assert page.locator("#mGrid .d").count() == 30                  # November
+    assert page.locator("#mGrid .d.ok").count() == 1
+    page.click("#mNext")
+    assert page.locator("#mGrid .d").count() == 31
+
+def test_share_card_makes_a_png(page):
+    set_state(page, "s.hist=[{s:Date.now()-17*3600e3,e:Date.now()-3600e3,g:16,h:16}]")
+    page.click('[data-v=log]')
+    with page.expect_download() as dl:
+        page.click("#shareBtn")
+    d = dl.value
+    assert d.suggested_filename.startswith("siyami-") and d.suggested_filename.endswith(".png")
+    data = pathlib.Path(d.path()).read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 5000
+    assert page.errs == []
