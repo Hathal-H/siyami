@@ -800,7 +800,9 @@ def test_version_json_matches_app_version():
 
 def test_version_shown_and_no_banner_when_current(page):
     page.click('[data-v=log]')
-    assert page.locator("#verNo").inner_text() == "٠.١١.٠"
+    import re
+    ver = re.search(r"APP_VER='([\d.]+)'", _src()).group(1)
+    assert page.locator("#verNo").inner_text() == "".join("٠١٢٣٤٥٦٧٨٩"[int(c)] if c.isdigit() else c for c in ver)
     page.wait_for_timeout(2200)
     assert page.locator("#upd").is_hidden()
     expect(page.locator("#verSt")).to_contain_text("آخر إصدار")
@@ -828,3 +830,99 @@ def test_older_remote_version_does_not_trigger_banner(page):
     page.route("**/version.json*", lambda r: r.fulfill(json={"v": "0.1.0"}))
     page.click('[data-v=log]'); page.click("#verChk"); page.wait_for_timeout(300)
     assert page.locator("#upd").is_hidden()
+
+
+# ---- v0.12: end at a chosen time, edit finished fasts ----
+def _loc(dt):
+    return dt.strftime("%Y-%m-%dT%H:%M")
+
+def _hist(page):
+    return page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).hist")
+
+def test_end_fast_at_chosen_time(page):
+    set_state(page, "s.start=Date.now()-10*3600e3")
+    page.click("#endAt")
+    end = _dt.datetime.now() - _dt.timedelta(hours=2)
+    page.fill("#endIn", _loc(end)); page.click("#endForm .save")
+    h = _hist(page)
+    assert len(h) == 1 and 7.9 < h[0]["h"] < 8.1
+    assert abs(h[0]["e"] - end.timestamp()*1000) < 61000
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).start") is None
+    assert page.locator("#endAt").is_hidden() and page.errs == []
+
+def test_end_time_validation(page):
+    set_state(page, "s.start=Date.now()-10*3600e3")
+    page.click("#endAt")
+    page.fill("#endIn", _loc(_dt.datetime.now() - _dt.timedelta(hours=11))); page.click("#endForm .save")
+    expect(page.locator("#endErr")).to_contain_text("بعد البداية")
+    page.fill("#endIn", ""); page.click("#endForm .save")
+    expect(page.locator("#endErr")).to_contain_text("اختار")
+    assert not _hist(page)
+    page.click("#endCancel")
+    expect(page.locator("#endAt")).to_be_visible()
+
+def test_end_button_still_ends_now(page):
+    set_state(page, "s.start=Date.now()-3*3600e3")
+    page.click("#go")
+    h = _hist(page); assert len(h) == 1 and 2.9 < h[0]["h"] < 3.1
+
+def test_edit_history_end_time(page):
+    set_state(page, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}]")
+    page.click(".tabs button[data-v=log]"); page.click("#hist .edt")
+    expect(page.locator("#eDlg")).to_be_visible()
+    new_end = _dt.datetime.now() - _dt.timedelta(hours=30)         # start is 40h ago -> 10h fast
+    page.fill("#eE", _loc(new_end)); page.click("#eForm .save")
+    h = _hist(page)[0]
+    assert 9.9 < h["h"] < 10.1 and page.locator("#eDlg").is_hidden()
+    assert page.locator("#hist li:not(.empty)").count() == 1
+    page.reload(); settle(page); page.click(".tabs button[data-v=log]")
+    assert 9.9 < _hist(page)[0]["h"] < 10.1
+
+def test_edit_history_start_moves_tombstone_and_resorts(page):
+    set_state(page, f"s.hist=[{{s:{H%20},e:{H%4},g:16,h:16}},{{s:{H%60},e:{H%44},g:16,h:16}}]")
+    old = _hist(page)[1]["s"]
+    page.click(".tabs button[data-v=log]")
+    page.locator("#hist .edt").nth(1).click()
+    new_start = _dt.datetime.now() - _dt.timedelta(hours=5*24)
+    page.fill("#eS", _loc(new_start)); page.fill("#eE", _loc(new_start + _dt.timedelta(hours=18)))
+    page.click("#eForm .save")
+    st = page.evaluate("JSON.parse(localStorage.getItem('siyami-v1'))")
+    assert old in st["deleted"]["h"] and len(st["hist"]) == 2
+    assert st["hist"][0]["s"] > st["hist"][1]["s"] and 17.9 < st["hist"][1]["h"] < 18.1
+
+def test_edit_history_validation_and_cancel(page):
+    set_state(page, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}]")
+    page.click(".tabs button[data-v=log]"); page.click("#hist .edt")
+    page.fill("#eE", _loc(_dt.datetime.now() - _dt.timedelta(hours=50))); page.click("#eForm .save")
+    expect(page.locator("#eErr")).to_contain_text("بعد البداية")
+    page.fill("#eS", _loc(_dt.datetime.now() - _dt.timedelta(hours=100)))
+    page.fill("#eE", _loc(_dt.datetime.now() - _dt.timedelta(hours=1))); page.click("#eForm .save")
+    expect(page.locator("#eErr")).to_contain_text("٧٢")
+    page.keyboard.press("Escape")
+    assert page.locator("#eDlg").is_hidden() and abs(_hist(page)[0]["h"] - 16) < 0.01
+
+def test_saving_edit_without_changes_keeps_exact_times(page):
+    set_state(page, f"s.hist=[{{s:{H%40}+12345,e:{H%24}+6789,g:16,h:16}}]")
+    before = _hist(page)[0]
+    page.click(".tabs button[data-v=log]"); page.click("#hist .edt"); page.click("#eForm .save")
+    after = _hist(page)[0]
+    assert (after["s"], after["e"]) == (before["s"], before["e"])
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).deleted.h") == []
+
+def test_edit_on_one_device_replaces_old_entry_on_the_other():
+    with sync_playwright() as p:
+        a = device(p)
+        put_state(a, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}]")
+        sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        b = device(p, cloud_db(a)); sign(b); expect(b.locator("#acSt")).to_contain_text("متزامن")
+        old_hist = b.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).hist")
+        a.click(".tabs button[data-v=log]"); a.click("#hist .edt")
+        ns = _dt.datetime.now() - _dt.timedelta(hours=39)
+        a.fill("#eS", _loc(ns)); a.fill("#eE", _loc(ns + _dt.timedelta(hours=12))); a.click("#eForm .save")
+        a.wait_for_timeout(1700)
+        b2 = device(p, cloud_db(a))
+        put_state(b2, "s.hist=" + json.dumps(old_hist))            # phone B still has the old copy
+        sign(b2); expect(b2.locator("#acSt")).to_contain_text("متزامن")
+        assert b2.locator("#hist li:not(.empty)").count() == 1
+        assert 11.9 < b2.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).hist[0].h") < 12.1
+        a._browser.close(); b._browser.close(); b2._browser.close()

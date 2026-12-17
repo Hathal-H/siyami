@@ -82,6 +82,10 @@ h2{font-size:22px;margin:26px 0 10px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .ghost{background:var(--card);color:var(--ink);padding:0 16px;font-weight:600}
 #editStart{width:100%;margin-top:8px;background:none;color:var(--sunD);font-size:15px}
+.ed2{display:flex;gap:8px;margin-top:8px}.ed2 .ghost{flex:1;margin:0}
+#editStart{margin-top:0!important}#endAt{background:none;color:var(--sunD);font-size:15px}
+.elb{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}#eForm input{width:100%;font:inherit;font-size:16px;padding:8px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;box-sizing:border-box}
+.edt{background:none;color:var(--mute);min-width:44px;font-size:18px}
 .sform{margin-top:12px;display:grid;gap:6px}.sform label{font-size:14px;color:var(--mute)}
 .srow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .srow input{flex:1 1 170px;font:inherit;font-size:16px;padding:8px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
@@ -182,7 +186,12 @@ h2{font-size:22px;margin:26px 0 10px}
   </div>
   <div class="times"><div><small>بداية الصيام</small><span class="num" id="tStart">—</span></div><div><small>موعد الفطور</small><span class="num" id="tEnd">—</span></div></div>
   <button class="main" id="go">ابدأ الصيام</button>
-  <button class="ghost" id="editStart" hidden>عدّل وقت البداية</button>
+  <div class="ed2"><button class="ghost" id="editStart" hidden>عدّل وقت البداية</button><button class="ghost" id="endAt" hidden>حدّد وقت الانتهاء</button></div>
+  <form class="sform" id="endForm" hidden novalidate>
+   <label for="endIn">متى انتهى صيامك؟</label>
+   <div class="srow"><input type="datetime-local" id="endIn" required><button class="save">أنهِ الصيام</button><button type="button" class="ghost" id="endCancel">إلغاء</button></div>
+   <p class="err" id="endErr" role="alert"></p>
+  </form>
   <form class="sform" id="startForm" hidden novalidate>
    <label for="startIn">متى بديت الصيام؟</label>
    <div class="srow"><input type="datetime-local" id="startIn" required><button class="save">حفظ</button><button type="button" class="ghost" id="startCancel">إلغاء</button></div>
@@ -321,6 +330,15 @@ h2{font-size:22px;margin:26px 0 10px}
   <p class="hint" style="margin:0">الإصدار <b class="num" id="verNo"></b> · <span id="verSt">تتحقق من التحديثات لمن تفتح التطبيق</span></p>
   <button class="ghost wide" id="verChk" type="button">تحقق من التحديث</button>
  </div>
+ <div class="dlg" id="eDlg" hidden>
+  <form class="dbox" id="eForm" role="dialog" aria-modal="true" aria-labelledby="eTitle" novalidate>
+   <h3 id="eTitle">تعديل الصيام</h3>
+   <label class="elb" for="eS">البداية</label><input type="datetime-local" id="eS" required>
+   <label class="elb" for="eE">النهاية</label><input type="datetime-local" id="eE" required>
+   <p class="err" id="eErr" role="alert"></p>
+   <div class="srow"><button class="save">حفظ</button><button type="button" class="ghost" id="eNo">إلغاء</button></div>
+  </form>
+ </div>
  <div class="dlg" id="bkDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
    <h3 id="bkTitle">تستبدل بياناتك؟</h3>
@@ -422,7 +440,7 @@ $('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 
 function tick(){
  const C=326.7,arc=$('arc');
- $('editStart').hidden=!S.start||!$('startForm').hidden;
+ {const fh=$('startForm').hidden&&$('endForm').hidden;$('editStart').hidden=!S.start||!fh;$('endAt').hidden=!S.start||!fh}
  checkReminders();checkAlarm();renderIftar();renderStages();if(todayKey()!==waterDay)renderWater();
  if(!S.start){$('state').textContent='وقت الأكل';$('clock').textContent='00:00:00';$('pct').textContent='ابدأ صيامك';arc.style.strokeDashoffset=C;arc.style.stroke='var(--eat)';$('tStart').textContent='—';$('tEnd').textContent='—';$('go').textContent='ابدأ الصيام';$('go').classList.remove('stop');return}
  const goal=plan().h*3600e3,el=Date.now()-S.start,f=Math.min(el/goal,1);
@@ -436,12 +454,15 @@ function tick(){
  $('tStart').textContent=fmtT(S.start);$('tEnd').textContent=fmtT(S.start+goal);
  $('go').textContent='أنهِ الصيام';$('go').classList.add('stop');
 }
+function finishFast(end){
+ const hrs=(end-S.start)/3600e3,goal=plan().h;
+ S.hist.unshift({s:S.start,e:end,g:goal,h:+hrs.toFixed(2)});S.hist.sort((a,b)=>b.s-a.s);S.start=null;save();
+ toast(hrs>=goal?'أحسنت! وصلت هدفك':'انتهى الصيام، المرة الجاية أحسن');renderLog();
+}
 $('go').addEventListener('click',()=>{
  if(!S.start){S.start=Date.now();save();toast('بدأ الصيام، بالتوفيق!')}
- else{const end=Date.now(),hrs=(end-S.start)/3600e3,goal=plan().h;
-  S.hist.unshift({s:S.start,e:end,g:goal,h:+hrs.toFixed(2)});S.start=null;save();
-  toast(hrs>=goal?'أحسنت! وصلت هدفك':'انتهى الصيام، المرة الجاية أحسن');renderLog()}
- $('startForm').hidden=true;renderPlans();tick();
+ else{finishFast(Date.now())}
+ $('startForm').hidden=true;$('endForm').hidden=true;renderPlans();tick();
 });
 
 function streak(){
@@ -456,7 +477,7 @@ function renderLog(){
  const H=S.hist,ok=H.filter(x=>x.h>=x.g).length;
  const longest=H.reduce((m,x)=>Math.max(m,x.h),0),avg=H.length?H.reduce((a,x)=>a+x.h,0)/H.length:0;
  $('stats').innerHTML=`<div><span class="big num">${ar(H.length)}</span><small>مرات الصيام</small></div><div><span class="big num">${ar(longest.toFixed(1))}</span><small>أطول صيام (ساعة)</small></div><div><span class="big num">${ar(H.length?Math.round(ok/H.length*100):0)}٪</span><small>نسبة الالتزام</small></div>`;
- $('hist').innerHTML=H.length?H.map((x,i)=>`<li><div><b>${esc(fmtD(x.s))}</b><small class="num">${esc(fmtT(x.s))} ← ${esc(fmtT(x.e))} · هدف ${ar(x.g)} ساعة</small></div><span class="${x.h>=x.g?'ok':'no'} num">${ar(x.h.toFixed(1))} س</span><button class="del" data-i="${i}" aria-label="حذف">×</button></li>`).join(''):'<li class="empty">بعد ما سجّلت أي صيام. ابدأ من تبويب المؤقت.</li>';
+ $('hist').innerHTML=H.length?H.map((x,i)=>`<li><div><b>${esc(fmtD(x.s))}</b><small class="num">${esc(fmtT(x.s))} ← ${esc(fmtT(x.e))} · هدف ${ar(x.g)} ساعة</small></div><span class="${x.h>=x.g?'ok':'no'} num">${ar(x.h.toFixed(1))} س</span><button class="edt" data-i="${i}" aria-label="تعديل">✎</button><button class="del" data-i="${i}" aria-label="حذف">×</button></li>`).join(''):'<li class="empty">بعد ما سجّلت أي صيام. ابدأ من تبويب المؤقت.</li>';
  $('streak').textContent=`${ar(streak())} يوم متتالي`;
 }
 $('hist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;const it=S.hist.splice(+b.dataset.i,1)[0];tomb('h',it.s);save();renderLog();undo(()=>{S.hist.splice(+b.dataset.i,0,it);untomb('h',it.s);save();renderLog()})});
@@ -856,8 +877,43 @@ $('bkYes').addEventListener('click',()=>{
  toast('رجعت بياناتك');
 });
 
+/* ---- v0.12: end at a chosen time, edit finished fasts ---- */
+const MAXF=72*3600e3;
+$('endAt').addEventListener('click',()=>{if(!S.start)return;const n=Date.now();$('endIn').value=localInput(n);$('endIn').min=localInput(S.start);$('endIn').max=localInput(n);$('endErr').textContent='';$('endForm').hidden=false;$('endAt').hidden=true;$('editStart').hidden=true;$('endIn').focus()});
+$('endCancel').addEventListener('click',()=>{$('endForm').hidden=true;tick()});
+$('endIn').addEventListener('input',()=>{$('endErr').textContent=''});
+$('endForm').addEventListener('submit',e=>{e.preventDefault();
+ const v=$('endIn').value,ms=v?new Date(v).getTime():NaN,now=Date.now();
+ if(!S.start){$('endForm').hidden=true;tick();return}
+ if(!v||isNaN(ms)){$('endErr').textContent='اختار تاريخ ووقت.';return}
+ if(ms>now+60e3){$('endErr').textContent='ما يصير وقت الانتهاء بالمستقبل.';return}
+ if(ms<=S.start+60e3){$('endErr').textContent='لازم الانتهاء يكون بعد البداية.';return}
+ if(ms-S.start>MAXF){$('endErr').textContent='أطول صيام ممكن ٧٢ ساعة.';return}
+ finishFast(Math.min(ms,now));$('endForm').hidden=true;renderPlans();tick()});
+let editIdx=-1;
+function openEdit(i){const x=S.hist[i];if(!x)return;editIdx=i;const n=Date.now();
+ $('eS').value=localInput(x.s);$('eE').value=localInput(x.e);$('eS').max=localInput(n);$('eE').max=localInput(n);$('eErr').textContent='';$('eDlg').hidden=false;$('eS').focus()}
+function closeEdit(){$('eDlg').hidden=true;editIdx=-1}
+$('hist').addEventListener('click',e=>{const b=e.target.closest('.edt');if(b)openEdit(+b.dataset.i)});
+$('eNo').addEventListener('click',closeEdit);
+$('eDlg').addEventListener('click',e=>{if(e.target===$('eDlg'))closeEdit()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('eDlg').hidden)closeEdit()});
+$('eS').addEventListener('input',()=>{$('eErr').textContent=''});$('eE').addEventListener('input',()=>{$('eErr').textContent=''});
+$('eForm').addEventListener('submit',e=>{e.preventDefault();
+ const x=S.hist[editIdx];if(!x){closeEdit();return}
+ const vs=$('eS').value,ve=$('eE').value,now=Date.now();
+ let s=vs===localInput(x.s)?x.s:new Date(vs).getTime(),en=ve===localInput(x.e)?x.e:new Date(ve).getTime();
+ if(!vs||!ve||isNaN(s)||isNaN(en)){$('eErr').textContent='اختار تاريخ ووقت للبداية والنهاية.';return}
+ if(en>now+60e3){$('eErr').textContent='ما يصير وقت الانتهاء بالمستقبل.';return}
+ if(en<=s+60e3){$('eErr').textContent='لازم النهاية تكون بعد البداية.';return}
+ if(en-s>MAXF){$('eErr').textContent='أطول صيام ممكن ٧٢ ساعة.';return}
+ if(s!==x.s&&S.hist.some((y,j)=>j!==editIdx&&y.s===s)){$('eErr').textContent='عندك صيام ثاني ببداية نفس الوقت.';return}
+ if(s!==x.s){tomb('h',x.s);untomb('h',s)}
+ x.s=s;x.e=Math.min(en,now);x.h=+((x.e-x.s)/3600e3).toFixed(2);
+ S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast('تعدّل الصيام')});
+
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.11.0';
+const APP_VER='0.12.0';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){
