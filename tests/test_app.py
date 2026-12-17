@@ -788,3 +788,43 @@ def test_palette_in_backup_import_is_validated(page, tmp_path):
     expect(page.locator("#bkDlg")).to_be_visible(); page.click("#bkYes")
     assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).palette") == "sunset"
     assert page.evaluate("document.documentElement.dataset.pal") is None
+
+# ---- v0.11: version number and update check ----
+def _src():
+    return (pathlib.Path(__file__).parent.parent / "index.html").read_text(encoding="utf-8")
+
+def test_version_json_matches_app_version():
+    import re, json
+    ver = re.search(r"APP_VER='([\d.]+)'", _src()).group(1)
+    assert json.loads((pathlib.Path(__file__).parent.parent / "version.json").read_text())["v"] == ver
+
+def test_version_shown_and_no_banner_when_current(page):
+    page.click('[data-v=log]')
+    assert page.locator("#verNo").inner_text() == "٠.١١.٠"
+    page.wait_for_timeout(2200)
+    assert page.locator("#upd").is_hidden()
+    expect(page.locator("#verSt")).to_contain_text("آخر إصدار")
+
+def test_update_banner_when_newer_version_exists(page):
+    page.route("**/version.json*", lambda r: r.fulfill(json={"v": "99.0.0"}))
+    page.click('[data-v=log]'); page.click("#verChk")
+    expect(page.locator("#upd")).to_be_visible()
+    expect(page.locator("#updV")).to_contain_text("٩٩")
+    expect(page.locator("#verSt")).to_contain_text("أحدث")
+
+def test_update_button_reloads_with_fresh_url(page):
+    page.route("**/version.json*", lambda r: r.fulfill(json={"v": "99.0.0"}))
+    page.click('[data-v=log]'); page.click("#verChk"); expect(page.locator("#upd")).to_be_visible()
+    page.click("#updGo"); page.wait_for_url("**?u=*"); settle(page)
+    assert "u=" in page.url
+
+def test_offline_update_check_is_quiet_unless_manual(page):
+    page.route("**/version.json*", lambda r: r.abort())
+    page.click('[data-v=log]'); page.wait_for_timeout(2200)
+    assert page.locator("#upd").is_hidden() and page.errs == []
+    page.click("#verChk"); expect(page.locator("#toast")).to_contain_text("ما كدرت")
+
+def test_older_remote_version_does_not_trigger_banner(page):
+    page.route("**/version.json*", lambda r: r.fulfill(json={"v": "0.1.0"}))
+    page.click('[data-v=log]'); page.click("#verChk"); page.wait_for_timeout(300)
+    assert page.locator("#upd").is_hidden()

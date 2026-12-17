@@ -58,6 +58,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .thm:hover{filter:brightness(.92)}
 .streak{background:var(--onhero);color:var(--hero);border-radius:999px;padding:6px 14px;font-size:14px}
 </style>
+<div class="updbar" id="upd" hidden role="status"><span>فيه تحديث جديد <b class="num" id="updV"></b></span><button type="button" id="updGo">حدّث الآن</button></div>
 <header class="hero"><div class="in"><div><h1 class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8A24 24 0 1 1 8 32" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="15.03" cy="15.03" r="6" fill="currentColor"/></svg>صيامي</h1><p>صيام متقطع، خطوة بخطوة</p></div><div class="hside"><div class="hrow"><button class="thm" id="pal" type="button"><i class="pdot" id="palDot"></i><span id="palTx">غروب</span></button><button class="thm" id="thm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" id="thmIc"></svg><span id="thmTx">تلقائي</span></button></div><div class="streak" id="streak">٠ يوم متتالي</div></div></div></header>
 
 <main class="wrap">
@@ -167,6 +168,8 @@ h2{font-size:22px;margin:26px 0 10px}
 .bar i.z{background:var(--line)}.bar.today b{color:var(--ink)}
 .bar b{font-weight:400}
 .filebtn{display:flex;align-items:center;justify-content:center;border-radius:14px;min-height:44px;cursor:pointer}
+.updbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:var(--ink);color:var(--bg);font-size:14px}
+.updbar button{background:var(--sun);color:var(--onsun);border:0;border-radius:10px;min-height:36px;padding:0 14px;font-weight:600}
 .dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:20px;z-index:20}
 .dbox{background:var(--bg);border-radius:20px;padding:20px;max-width:380px;width:100%}
 .dbox h3{font-family:Tajawal;font-size:22px;margin:0 0 8px}
@@ -312,6 +315,11 @@ h2{font-size:22px;margin:26px 0 10px}
   <label class="ghost wide filebtn" for="bkFile">استورد من ملف</label>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="err" id="bkErr" role="alert"></p>
+ </div>
+ <h2>عن التطبيق</h2>
+ <div class="rem">
+  <p class="hint" style="margin:0">الإصدار <b class="num" id="verNo"></b> · <span id="verSt">تتحقق من التحديثات لمن تفتح التطبيق</span></p>
+  <button class="ghost wide" id="verChk" type="button">تحقق من التحديث</button>
  </div>
  <div class="dlg" id="bkDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
@@ -847,6 +855,29 @@ $('bkYes').addEventListener('click',()=>{
  applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick();
  toast('رجعت بياناتك');
 });
+
+/* ---- v0.11: version + update check ---- */
+const APP_VER='0.11.0';
+const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
+let lastChk=0;
+async function checkUpdate(manual){
+ lastChk=Date.now();
+ try{
+  const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('http');
+  const v=String((await r.json()).v||'');if(!/^\d+\.\d+\.\d+$/.test(v))throw new Error('bad');
+  if(vcmp(v,APP_VER)>0){$('updV').textContent=ar(v);$('upd').hidden=false;$('verSt').textContent='فيه إصدار أحدث: '+ar(v)}
+  else{$('upd').hidden=true;$('verSt').textContent='عندك آخر إصدار ✓';if(manual)toast('عندك آخر إصدار ✓')}
+ }catch(e){if(manual)toast('ما كدرت أتحقق، تأكد من النت')}
+}
+async function doUpdate(){
+ try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+ location.replace(location.pathname+'?u='+Date.now());
+}
+$('verNo').textContent=ar(APP_VER);
+$('verChk').addEventListener('click',()=>{checkUpdate(true)});
+$('updGo').addEventListener('click',doUpdate);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastChk>6e5)checkUpdate(false)});
+setTimeout(()=>{checkUpdate(false)},1500);
 
 /* ---- v0.10: colour palettes ---- */
 const PALS={
