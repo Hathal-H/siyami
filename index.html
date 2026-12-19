@@ -148,6 +148,7 @@ h2{font-size:22px;margin:26px 0 10px}
 .chbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .chbar i{display:block;height:100%;background:var(--sun);transition:width .3s}
 .chbar.done i{background:var(--eat)}
+.chn2{margin-top:8px;font-size:14px}
 .chnum{display:flex;justify-content:space-between;margin-top:8px;font-size:14px}
 .month{background:var(--card);border-radius:18px;padding:14px}
 .mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -175,15 +176,44 @@ h2{font-size:22px;margin:26px 0 10px}
 .updbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:var(--ink);color:var(--bg);font-size:14px}
 .updbar button{background:var(--sun);color:var(--onsun);border:0;border-radius:10px;min-height:36px;padding:0 14px;font-weight:600}
 .dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:20px;z-index:20}
+.lchal{display:grid;gap:10px}
+.lchal .chal h3{margin:0 0 2px;font-size:16px}.lchal .chal p{margin:0 0 8px;color:var(--mute);font-size:13px}
+.badges{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.badges li{background:var(--card);border-radius:16px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.badges .bi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:var(--line);color:var(--mute)}
+.badges li.on .bi{background:var(--sun);color:var(--onsun)}
+.badges b{font-size:13px}.badges small{font-size:11px;color:var(--mute);line-height:1.3}
+.badges li:not(.on) b{color:var(--mute)}
+.mpmode{display:flex;gap:8px;margin:6px 0}.mpmode button{background:var(--card);color:var(--ink);padding:0 16px;border:2px solid transparent}.mpmode button.on{border-color:var(--sun);background:var(--sel)}
+.mpday{font-family:Tajawal,sans-serif;font-size:17px;margin:16px 0 6px}.mpday small{color:var(--mute);font-weight:400;font-size:13px}
+.gd{background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0}.gd h3{margin:0 0 4px;font-size:16px;font-family:Tajawal,sans-serif}.gd p{margin:0;color:var(--ink);font-size:14px;line-height:1.7}
+.qcard{background:var(--card);border-radius:18px;padding:14px;margin-top:18px}
+.qcard h3{font-family:Tajawal,sans-serif;font-size:18px;margin:0 0 4px}.qcard p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.qcard .srow{margin-top:4px}.qcard.mini{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.qcard.mini p{margin:0}
+.qbox{max-height:90vh;overflow:auto}.qstep{margin:0 0 4px;color:var(--mute);font-size:13px}
+.qopts{display:grid;gap:8px;margin:10px 0 12px}
+.qopts button{min-height:48px;text-align:start;padding:10px 14px;border-radius:14px;background:var(--card);color:var(--ink);border:2px solid transparent;font-size:16px}
+.qopts button.on{border-color:var(--sun);background:var(--sel)}
+.qwarn{background:var(--sel);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14px}
+.wkstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.wkstrip button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:52px;border-radius:12px;background:var(--card);color:var(--mute);border:2px solid transparent;font-size:12px}
+.wkstrip button b{font-size:16px;color:var(--ink);font-family:Tajawal,sans-serif}
+.wkstrip button.p{background:var(--sel)}.wkstrip button.ok{background:var(--sun);color:var(--onsun)}.wkstrip button.ok b{color:var(--onsun)}
+.wkstrip button.fut{opacity:.45}.wkstrip button.td{border-color:var(--ink)}.wkstrip button.sel{box-shadow:0 0 0 2px var(--sun)}
+.wkinfo{margin:0 0 10px;font-size:13px;color:var(--mute);text-align:center;min-height:18px}
+.win{margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center}
 .dbox{background:var(--bg);border-radius:20px;padding:20px;max-width:380px;width:100%}
 .dbox h3{font-family:Tajawal;font-size:22px;margin:0 0 8px}
 </style>
 <section class="view on" id="v-timer">
  <div class="dial">
+  <div class="wkstrip" id="wkStrip" role="group" aria-label="أيام هذا الأسبوع"></div>
+  <p class="wkinfo" id="wkInfo" role="status"></p>
   <div class="ring">
    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--eat)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset .6s"/></svg>
    <div class="c"><div class="st" id="state">وقت الأكل</div><div class="big num" id="clock">00:00:00</div><div class="pc" id="pct">ابدأ صيامك</div></div>
   </div>
+  <p class="win" id="win"></p>
   <div class="times"><div><small>بداية الصيام</small><span class="num" id="tStart">—</span></div><div><small>موعد الفطور</small><span class="num" id="tEnd">—</span></div></div>
   <button class="main" id="go">ابدأ الصيام</button>
   <div class="ed2"><button class="ghost" id="editStart" hidden>عدّل وقت البداية</button><button class="ghost" id="endAt" hidden>حدّد وقت الانتهاء</button></div>
@@ -241,6 +271,7 @@ h2{font-size:22px;margin:26px 0 10px}
   </div>
   <p class="hint">معلومات عامة مبنية على تقسيم Mayo Clinic لأنماط السمنة، مو تشخيص ولا نصيحة طبية.</p>
  </div>
+ <div class="qcard" id="quizCard"></div>
  <h2>اختر خطتك</h2>
  <div class="plans" id="plans"></div>
  <p class="hint" id="planNote"></p>
@@ -283,6 +314,10 @@ h2{font-size:22px;margin:26px 0 10px}
  <button class="ghost shareb" id="shareBtn" type="button">شارك إنجازك (صورة)</button>
  <h2>تحدّي الأسبوع</h2>
  <div class="chal" id="chal"></div>
+ <h2>التحديات الطويلة</h2>
+ <div class="lchal" id="lchal"></div>
+ <h2>شاراتك</h2>
+ <ul class="badges" id="badges"></ul>
  <h2>هذا الأسبوع</h2>
  <div class="week">
   <div class="wsumm" id="wkSum"></div>
@@ -392,6 +427,14 @@ h2{font-size:22px;margin:26px 0 10px}
  <div class="rdet" id="rdet" hidden></div>
 </section>
 </main>
+<div class="dlg" id="qDlg" hidden>
+ <div class="dbox qbox" role="dialog" aria-modal="true" aria-labelledby="qTitle">
+   <p class="qstep num" id="qStep"></p>
+   <h3 id="qTitle" tabindex="-1"></h3>
+   <div class="qopts" id="qOpts"></div>
+   <div class="srow"><button class="ghost" id="qBack" type="button">رجوع</button><button class="ghost" id="qClose" type="button">إغلاق</button></div>
+  </div>
+ </div>
 
 <style>
 .tabs{position:fixed;bottom:0;inset-inline:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
@@ -412,12 +455,12 @@ h2{font-size:22px;margin:26px 0 10px}
 <script>
 (function(){
 'use strict';
-const PLANS=[{id:'13',h:13,n:'للمبتدئين، سهلة'},{id:'16',h:16,n:'الأشهر: 16 صيام و8 أكل'},{id:'18',h:18,n:'متوسطة'},{id:'20',h:20,n:'متقدمة: 4 ساعات أكل'},{id:'23',h:23,n:'وجبة واحدة باليوم'}];
+const PLANS=[{id:'13',h:13,n:'للمبتدئين، سهلة'},{id:'14',h:14,n:'خفيفة: 10 ساعات أكل'},{id:'16',h:16,n:'الأشهر: 16 صيام و8 أكل'},{id:'18',h:18,n:'متوسطة'},{id:'20',h:20,n:'متقدمة: 4 ساعات أكل'},{id:'21',h:21,n:'قوية: 3 ساعات أكل'},{id:'23',h:23,n:'وجبة واحدة باليوم'}];
 const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(2,'0');
 const KEY='siyami-v1';
-let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto',palette:'dijla',hunger:null,alarm:{on:false,mode:'fixed',snooze:0},updatedAt:0,deleted:{h:[],w:[]}};
+let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto',palette:'dijla',hunger:null,quiz:null,alarm:{on:false,mode:'fixed',snooze:0},updatedAt:0,deleted:{h:[],w:[]}};
 const DEF=JSON.stringify(S);
 try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);S=Object.assign(S,p);if(!p.palette)S.palette='sunset'}}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -433,14 +476,14 @@ const plan=()=>PLANS.find(p=>p.id===S.plan)||PLANS[1];
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.remove('on'),2200)};
 
 function renderPlans(){
- $('plans').innerHTML=PLANS.map(p=>`<button data-p="${p.id}" class="${p.id===S.plan?'on':''}"><b class="num">${ar(p.h)}:${ar(24-p.h)}</b><span>${p.n}</span></button>`).join('');
+ $('plans').innerHTML=PLANS.map(p=>`<button data-p="${p.id}" class="${p.id===S.plan?'on':''}"><b class="num">${ar(p.h)}:${ar(24-p.h)}</b><span>${ar(p.n)}</span></button>`).join('');
  $('planNote').textContent=S.start?'تگدر تغيّر الخطة، والمؤقت الحالي راح يتحدث عليها.':'الرقم الأول ساعات الصيام، والثاني ساعات الأكل.';
 }
 $('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.plan=b.dataset.p;save();renderPlans();renderHunger();tick()});
 
 function tick(){
  const C=326.7,arc=$('arc');
- {const fh=$('startForm').hidden&&$('endForm').hidden;$('editStart').hidden=!S.start||!fh;$('endAt').hidden=!S.start||!fh}
+ {const pl0=plan(),g0=pl0.h*3600e3;$('win').textContent=S.start?`صيام ${fmtT(S.start)} ← ${fmtT(S.start+g0)} · أكل ${fmtT(S.start+g0)} ← ${fmtT(S.start+864e5)}`:`${ar(pl0.h)} ساعة صيام و${ar(24-pl0.h)} ساعة أكل`;if(todayKey()!==wkDay)renderStrip();const fh=$('startForm').hidden&&$('endForm').hidden;$('editStart').hidden=!S.start||!fh;$('endAt').hidden=!S.start||!fh}
  checkReminders();checkAlarm();renderIftar();renderStages();if(todayKey()!==waterDay)renderWater();
  if(!S.start){$('state').textContent='وقت الأكل';$('clock').textContent='00:00:00';$('pct').textContent='ابدأ صيامك';arc.style.strokeDashoffset=C;arc.style.stroke='var(--eat)';$('tStart').textContent='—';$('tEnd').textContent='—';$('go').textContent='ابدأ الصيام';$('go').classList.remove('stop');return}
  const goal=plan().h*3600e3,el=Date.now()-S.start,f=Math.min(el/goal,1);
@@ -473,7 +516,7 @@ function streak(){
  return n;
 }
 function renderLog(){
- renderWeek();renderChal();renderMonth();
+ renderWeek();renderChal();renderLong();renderMonth();renderStrip();renderQuizCard();
  const H=S.hist,ok=H.filter(x=>x.h>=x.g).length;
  const longest=H.reduce((m,x)=>Math.max(m,x.h),0),avg=H.length?H.reduce((a,x)=>a+x.h,0)/H.length:0;
  $('stats').innerHTML=`<div><span class="big num">${ar(H.length)}</span><small>مرات الصيام</small></div><div><span class="big num">${ar(longest.toFixed(1))}</span><small>أطول صيام (ساعة)</small></div><div><span class="big num">${ar(H.length?Math.round(ok/H.length*100):0)}٪</span><small>نسبة الالتزام</small></div>`;
@@ -507,7 +550,7 @@ function renderW(){
 $('wf').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('wIn').value);if(!(v>20&&v<300))return;S.weights.unshift({t:Date.now(),v:+v.toFixed(1)});save();$('wIn').value='';renderW();toast('انسجل الوزن')});
 $('wlist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;tomb('w',S.weights[+b.dataset.i].t);S.weights.splice(+b.dataset.i,1);save();renderW()});
 
-const CATS=[{id:'all',n:'الكل'},{id:'iftar',n:'تفطير الصيام',c:'#ffb38a'},{id:'main',n:'وجبة رئيسية',c:'#7fd6d6'},{id:'snack',n:'سناك',c:'#f6d36b'},{id:'fav',n:'المفضلة'}];
+const CATS=[{id:'all',n:'الكل'},{id:'iftar',n:'تفطير الصيام',c:'#ffb38a'},{id:'main',n:'وجبة رئيسية',c:'#7fd6d6'},{id:'snack',n:'سناك',c:'#f6d36b'},{id:'low',n:'قليلة السعرات'},{id:'prot',n:'عالية البروتين'},{id:'fav',n:'المفضلة'},{id:'plan',n:'خطة ٧ أيام'},{id:'guide',n:'دليل مختصر'}];
 const R=[
  {id:'lentil',n:'شوربة عدس',cat:'iftar',kcal:250,p:14,min:30,ing:['كوب عدس أحمر','بصلة صغيرة','جزرة','ملعقة صغيرة كمون','ملعقة كبيرة زيت زيتون','٤ أكواب ماء','عصرة نومي بصرة أو ليمون'],st:['اغسل العدس وقطّع البصل والجزر.','حمّس البصل بالزيت دقيقتين، وضيف الجزر والعدس والماء.','خليها تغلي على نار هادئة ٢٠ دقيقة لحد ما يستوي العدس.','اخفقها بالخلاط، وضيف الكمون والملح والليمون.']},
  {id:'eggs',n:'بيض مسلوق مع خضار',cat:'iftar',kcal:220,p:14,min:10,ing:['بيضتين','خيارة','طماطة','ورق خس','رشة ملح وفلفل'],st:['اسلق البيض ٩ دقائق وبرّده بماي بارد.','قطّع الخضار.','قشّر البيض وقدّمه ويا الخضار.']},
@@ -528,14 +571,83 @@ const R=[
  {id:'fasolia',n:'مرقة فاصوليا خضراء بالدجاج',cat:'main',kcal:360,p:30,min:45,ing:['١٠٠ غرام صدر دجاج','كوب فاصوليا خضراء','معجون طماطة','ثوم','نص كوب رز'],st:['قطّع الدجاج وحمّسه ويا الثوم.','ضيف الفاصوليا والمعجون والماي.','خليها ٣٠ دقيقة، وقدّمها ويا كمية قليلة من الرز.']},
  {id:'fruitnuts',n:'فواكه ويا جوز',cat:'snack',kcal:210,p:5,min:5,ing:['تفاحة أو برتقالة','حفنة صغيرة جوز أو لوز'],st:['قطّع الفاكهة.','قدّمها ويا الجوز.']},
  {id:'arabsalad',n:'سلطة عربية',cat:'snack',kcal:90,p:2,min:10,ing:['طماطة','خيار','بصل','بقدونس','ليمون وزيت زيتون'],st:['قطّع الخضار ناعم.','ضيف الليمون والزيت والملح.']},
- {id:'jajik',n:'لبن وخيار (جاجيك)',cat:'snack',kcal:120,p:8,min:5,ing:['كوب لبن','خيارة مبشورة','نعناع يابس','فص ثوم صغير'],st:['اخلط اللبن ويا الخيار والثوم.','رش النعناع وقدّمه بارد.']}
+ {id:'jajik',n:'لبن وخيار (جاجيك)',cat:'snack',kcal:120,p:8,min:5,ing:['كوب لبن','خيارة مبشورة','نعناع يابس','فص ثوم صغير'],st:['اخلط اللبن ويا الخيار والثوم.','رش النعناع وقدّمه بارد.']},
+ {id:'labneh',n:'لبنة بالخيار والخبز الأسمر',cat:'iftar',kcal:230,p:10,min:5,ing:['٣ ملاعق كبيرة لبنة','خيارة صغيرة','شريحة خبز أسمر','رشة زيت زيتون','نعناع ناشف'],st:['افرد اللبنة بالصحن ورشّ عليها الزيت والنعناع.','قطّع الخيار شرايح.','كلها ويا الخبز الأسمر.']},
+ {id:'foul',n:'فول مدمس بالليمون',cat:'iftar',kcal:280,p:14,min:10,ing:['كوب فول مدمس مسلوق','فص ثوم مهروس','عصرة ليمونة','ملعقة زيت زيتون','طماطة مقطعة','رشة كمون'],st:['سخّن الفول بشوية ماي.','ضيف الثوم والليمون والكمون وهرّسه شوية.','زيّنه بالطماطة والزيت وقدّمه.']},
+ {id:'mashsoup',n:'شوربة ماش',cat:'iftar',kcal:260,p:15,min:40,ing:['نص كوب ماش','بصلة صغيرة','جزرة','ملعقة زيت','٣ أكواب ماء','ملح وكمون','عصرة ليمون'],st:['اغسل الماش وانقعه ربع ساعة.','حمّر البصل بالزيت وضيف الجزر والماش والماي.','خلّيها تغلي على نار هادية ٣٠ دقيقة لحد ما يستوي الماش.','ضيف الملح والكمون والليمون وقدّمها حارة.']},
+ {id:'tomsoup',n:'شوربة طماطة',cat:'iftar',kcal:130,p:3,min:25,ing:['٣ طماطات كبيرة','بصلة صغيرة','فص ثوم','ملعقة زيت زيتون','كوبين ماء','ملح وفلفل'],st:['قطّع البصل والطماطة.','حمّر البصل والثوم بالزيت ثم ضيف الطماطة.','ضيف الماي واتركها تغلي ٢٠ دقيقة.','اخلطها بالخلاط وتبّلها.']},
+ {id:'yogberry',n:'لبن بالفواكه والشوفان',cat:'iftar',kcal:210,p:10,min:5,ing:['كوب لبن زبادي','نص كوب فراولة أو توت','ملعقتين شوفان','ملعقة صغيرة عسل'],st:['حط اللبن بوعاء.','ضيف الفواكه والشوفان.','رشّ العسل وكلها.']},
+ {id:'avotoast',n:'توست أسمر بالأفوكادو والبيض',cat:'iftar',kcal:340,p:13,min:10,ing:['شريحة خبز أسمر','نص أفوكادو','بيضة','عصرة ليمون','ملح وفلفل'],st:['حمّص الخبز.','هرّس الأفوكادو ويا الليمون والملح وافرده على الخبز.','اسلق أو اقلي البيضة بقليل زيت وحطها فوقه.']},
+ {id:'datealmond',n:'تمرات مع لوز',cat:'iftar',kcal:240,p:3,min:2,ing:['٣ تمرات','٦ حبات لوز','كاسة ماي'],st:['كل التمرات ويا اللوز بشكل بطيء.','اشرب الماي وانتظر ١٠ دقايق قبل الوجبة الرئيسية.']},
+ {id:'lentilsalad',n:'سلطة عدس',cat:'iftar',kcal:270,p:14,min:20,ing:['نص كوب عدس مسلوق','طماطة','خيارة','بصل أخضر','ملعقة زيت زيتون','عصرة ليمون','ملح وكمون'],st:['قطّع الخضار صغيرة.','اخلطها ويا العدس المبرّد.','ضيف الزيت والليمون والتوابل وحرّك.']},
+ {id:'bananashake',n:'سموذي موز وحليب',cat:'iftar',kcal:230,p:9,min:5,ing:['موزة','كوب حليب قليل الدسم','مكعبات ثلج','رشة دارسين'],st:['حط كل المكونات بالخلاط.','اخلط دقيقة لحد ما ينعم.','اشربه بهدوء، ما يحتاج سكر.']},
+ {id:'shakshuka',n:'بيض بالطماطة',cat:'iftar',kcal:250,p:15,min:15,ing:['بيضتين','٢ طماطة مقطعة','بصلة صغيرة','ملعقة زيت','فلفل أخضر','ملح وفلفل أسود'],st:['حمّر البصل والفلفل بالزيت.','ضيف الطماطة واتركها تذبل ٥ دقايق.','اكسر البيض فوقها واغطي المقلاة ٥ دقايق لحد ما يستوي.']},
+ {id:'cottage',n:'جبن قريش مع طماطة',cat:'iftar',kcal:220,p:18,min:5,ing:['نص كوب جبن قريش','طماطة','شريحة خبز أسمر','رشة زعتر'],st:['حط الجبن بالصحن وزيّنه بالطماطة والزعتر.','كله ويا الخبز.']},
+ {id:'chickensoup',n:'شوربة دجاج بالخضار',cat:'iftar',kcal:210,p:20,min:40,ing:['١٠٠ غ صدر دجاج','جزرة','كرفس','بصلة صغيرة','٣ أكواب ماء','ملح وفلفل'],st:['حط الدجاج والخضار بالماي واتركها تغلي.','خفّف النار ٢٥ دقيقة.','شيل الدجاج وفتّته وردّه للشوربة.']},
+ {id:'dolma',n:'دولمة خضار خفيفة',cat:'main',kcal:380,p:15,min:90,ing:['٤ حبات كوسة وباذنجان صغيرة محفورة','٣ ملاعق رز مغسول','١٠٠ غ لحم مفروم قليل الدهن','بصلة وبقدونس مفروم','ملعقة معجون طماطة','ملح وبهارات'],st:['اخلط الرز ويا اللحم والبصل والبقدونس والتوابل.','احشي الخضار بالخليط حشوة خفيفة.','رصّها بقدر وغطّيها بماي ومعجون الطماطة.','اطبخها على نار هادية ساعة لحد ما يستوي الرز.']},
+ {id:'peastew',n:'مرقة بزاليا',cat:'main',kcal:330,p:22,min:45,ing:['كوب بزاليا','١٠٠ غ لحم مقطع صغير','بصلة','ملعقة معجون طماطة','كوبين ماء','ملح وبهارات'],st:['حمّر اللحم والبصل.','ضيف معجون الطماطة والماي واتركها تغلي ٢٥ دقيقة.','ضيف البزاليا وكمّلها ١٥ دقيقة وقدّمها ويا رز قليل.']},
+ {id:'qeema',n:'قيمة بالحمص',cat:'main',kcal:420,p:28,min:60,ing:['١٠٠ غ لحم مفروم أو مقطع','نص كوب حمص منقوع','بصلة','ملعقة معجون طماطة','ليمون عماني أو دارسين','٣ أكواب ماء','ملح وبهارات'],st:['حمّر البصل واللحم.','ضيف معجون الطماطة والحمص والتوابل.','غطّيها بالماي واطبخها ٤٠ دقيقة على نار هادية.','قدّمها ويا ثلث كوب رز.']},
+ {id:'shishtawook',n:'شيش طاووق',cat:'main',kcal:360,p:38,min:30,ing:['١٥٠ غ صدر دجاج مكعبات','ملعقة لبن','فص ثوم','عصرة ليمون','ملعقة صغيرة معجون طماطة','بهارات'],st:['اخلط المكونات وخلّي الدجاج ساعة على الأقل.','نظّمه بأسياخ.','اشويه على الفحم أو الفرن لحد ما يستوي من كل الجهات.']},
+ {id:'bakedfish',n:'سمك بالفرن بالخضار',cat:'main',kcal:390,p:36,min:50,ing:['قطعة سمك بالحجم المتوسط','بصلة وطماطة شرايح','فلفل أخضر','ملعقة زيت زيتون','عصرة ليمون','كركم وملح'],st:['تبّل السمك بالكركم والملح والليمون.','رتّب الخضار بصينية وحط السمك فوقها.','اشويها بالفرن ٢٠٠° حوالي ٣٠ دقيقة.']},
+ {id:'ovenkofta',n:'كفتة بالفرن مع خضار',cat:'main',kcal:410,p:30,min:35,ing:['١٥٠ غ لحم مفروم','بصلة مبشورة','بقدونس','بهارات كباب','طماطة وبصل شرايح','ملعقة زيت'],st:['اخلط اللحم ويا البصل والبقدونس والبهارات.','شكّلها أصابع.','رتّبها بصينية ويا الخضار.','اشويها بالفرن ٢٠٠° ٢٥ دقيقة.']},
+ {id:'chickenrice',n:'دجاج ورز بسمتي',cat:'main',kcal:460,p:36,min:40,ing:['١٥٠ غ دجاج','نص كوب رز بسمتي','بصلة','جزرة','دارسين وهيل','كوب ماء'],st:['حمّر الدجاج مع البصل.','ضيف الجزر والتوابل والرز المغسول.','ضيف الماي واطبخه على نار هادية لحد ما يتشرّب الماي.']},
+ {id:'mujaddara',n:'مجدّرة عدس ورز',cat:'main',kcal:420,p:17,min:40,ing:['نص كوب عدس','ربع كوب رز','بصلة كبيرة','ملعقة زيت','كمون وملح','٢ كوب ماء'],st:['اسلق العدس ١٥ دقيقة.','ضيف الرز والتوابل واطبخه لحد ما ينضج.','حمّر البصل بالزيت وحطه فوق المجدّرة.']},
+ {id:'baqilastew',n:'مرقة باقلاء',cat:'main',kcal:340,p:17,min:40,ing:['كوب باقلاء خضرة','بصلة','فص ثوم','ملعقة معجون طماطة','ملعقة زيت','٢ كوب ماء','ملح وكزبرة'],st:['حمّر البصل والثوم بالزيت.','ضيف معجون الطماطة والباقلاء والماي.','اطبخها ٢٥ دقيقة ورشّ الكزبرة.']},
+ {id:'turkey',n:'صدر ديك رومي مشوي',cat:'main',kcal:330,p:40,min:25,ing:['١٥٠ غ صدر ديك رومي','ملعقة زيت زيتون','فص ثوم','عصرة ليمون','زعتر','سلطة خضرة'],st:['تبّل الصدر بالثوم والليمون والزعتر.','اشويه ٦ دقايق من كل جهة.','قدّمه ويا السلطة.']},
+ {id:'zucchinimeat',n:'كوسة بالفرن مع لحم',cat:'main',kcal:340,p:24,min:45,ing:['٣ كوسات','١٠٠ غ لحم مفروم','بصلة','طماطة','ملعقة زيت','ملح وبهارات'],st:['قطّع الكوسة حلقات.','حمّر اللحم والبصل ويا البهارات.','رتّب الكوسة والطماطة واللحم بطبقات.','اشويها بالفرن ٢٠٠° ٣٠ دقيقة.']},
+ {id:'spinachchicken',n:'سبانخ بالدجاج',cat:'main',kcal:320,p:30,min:35,ing:['٢٠٠ غ سبانخ','١٠٠ غ دجاج مقطع','بصلة','فص ثوم','ملعقة زيت','ملح وفلفل'],st:['حمّر الدجاج والبصل بالزيت.','ضيف الثوم والسبانخ.','اطبخها ١٥ دقيقة لحد ما تذبل وتستوي.']},
+ {id:'sumacchicken',n:'دجاج بالسماق',cat:'main',kcal:350,p:36,min:40,ing:['٢ قطعة دجاج بدون جلد','ملعقة سماق','بصلة شرايح','ملعقة زيت','ملح وفلفل','عصرة ليمون'],st:['افرك الدجاج بالسماق والملح والليمون.','رتّب البصل بالصينية وحط الدجاج.','اشويه بالفرن ٣٥ دقيقة.']},
+ {id:'shrimp',n:'روبيان مشوي مع خضار',cat:'main',kcal:280,p:30,min:20,ing:['١٥٠ غ روبيان منظف','كوسة وفلفل ملون','فص ثوم','ملعقة زيت','عصرة ليمون','بهارات'],st:['تبّل الروبيان بالثوم والليمون والبهارات.','سخّن الزيت وحمّر الخضار ٥ دقايق.','ضيف الروبيان وكمّلها ٤ دقايق فقط حتى ما يقسى.']},
+ {id:'steak',n:'ستيك لحم مع خضار مشوية',cat:'main',kcal:430,p:38,min:25,ing:['١٥٠ غ ستيك','باذنجان وكوسة شرايح','ملعقة زيت زيتون','ملح وفلفل','فص ثوم'],st:['تبّل الستيك بالملح والفلفل.','اشويه ٣ دقايق من كل جهة أو حسب رغبتك.','اشوي الخضار بنفس المقلاة وقدّمها ويا الستيك.']},
+ {id:'whitebeans',n:'فاصوليا يابسة بالطماطة',cat:'main',kcal:340,p:18,min:60,ing:['كوب فاصوليا بيضاء منقوعة','بصلة','ملعقة معجون طماطة','ملعقة زيت','٣ أكواب ماء','ملح وبهارات'],st:['اسلق الفاصوليا ٣٠ دقيقة.','حمّر البصل ثم ضيف معجون الطماطة.','ضيفه للفاصوليا وكمّلها ٢٠ دقيقة.']},
+ {id:'chickpeaspinach',n:'حمص بالطماطة والسبانخ',cat:'main',kcal:330,p:14,min:35,ing:['كوب حمص مسلوق','٢ طماطة','حفنة سبانخ','بصلة','ملعقة زيت','كمون وملح'],st:['حمّر البصل بالزيت.','ضيف الطماطة والتوابل ٥ دقايق.','ضيف الحمص والسبانخ وكمّلها ١٠ دقايق.']},
+ {id:'liver',n:'كبدة مشوية بالبصل',cat:'main',kcal:300,p:28,min:20,ing:['١٥٠ غ كبدة','بصلة شرايح','ملعقة زيت','ملح وفلفل','عصرة ليمون'],st:['حمّر البصل بالزيت.','ضيف الكبدة المقطعة والتوابل.','اطبخها ٥ إلى ٧ دقايق وقدّمها بالليمون.']},
+ {id:'tikka',n:'تكة لحم مشوية',cat:'main',kcal:400,p:36,min:30,ing:['١٥٠ غ لحم مقطع مكعبات','بصلة مبشورة','ملح وبهارات كباب','ملعقة زيت','سلطة وطماطة مشوية'],st:['اخلط اللحم ويا البصل والبهارات وخلّيه ساعة.','نظّمه بأسياخ.','اشويه لحد ما يستوي وقدّمه ويا السلطة.']},
+ {id:'chickenwrap',n:'لفة دجاج بالخبز الأسمر',cat:'main',kcal:400,p:30,min:15,ing:['رغيف صغير خبز أسمر','١٠٠ غ دجاج مشوي مقطع','خس وطماطة','ملعقتين لبن','خيار مخلل'],st:['افرد الخبز وحط الخس والطماطة والدجاج.','ضيف اللبن والمخلل.','لفّه بإحكام وقدّمه.']},
+ {id:'tabbouleh',n:'تبولة',cat:'snack',kcal:160,p:4,min:20,ing:['حزمة بقدونس','طماطة','ملعقتين برغل ناعم','بصل أخضر','ملعقة زيت','عصرة ليمون','نعناع'],st:['قطّع البقدونس والطماطة والبصل ناعم.','اخلطها ويا البرغل المنقوع.','ضيف الزيت والليمون والنعناع.']},
+ {id:'mutabbal',n:'متبّل باذنجان',cat:'snack',kcal:150,p:4,min:20,ing:['باذنجانة مشوية','ملعقة طحينة','فص ثوم','عصرة ليمون','ملح'],st:['قشّر الباذنجان المشوي وهرّسه.','ضيف الطحينة والثوم والليمون والملح.','حرّك لحد ما ينعم.']},
+ {id:'carrothummus',n:'جزر وخيار مع حمص',cat:'snack',kcal:140,p:5,min:5,ing:['جزرة','خيارة','ملعقتين حمص بطحينة'],st:['قطّع الجزر والخيار أصابع.','غمّسها بالحمص.']},
+ {id:'popcorn',n:'فشار بدون زبدة',cat:'snack',kcal:110,p:3,min:5,ing:['ربع كوب ذرة فشار','رشة ملح'],st:['حط الذرة بقدر مغطى على نار متوسطة.','لما يخف الفرقعة شيله وضيف الملح.']},
+ {id:'almonds',n:'حفنة لوز',cat:'snack',kcal:170,p:6,min:1,ing:['حفنة لوز نيّ (حوالي ٢٨ غ)'],st:['كلها بهدوء وامضغها زين.']},
+ {id:'applepb',n:'تفاحة مع زبدة فول سوداني',cat:'snack',kcal:200,p:5,min:3,ing:['تفاحة','ملعقة زبدة فول سوداني'],st:['قطّع التفاحة شرايح.','غمّسها بالزبدة.']},
+ {id:'eggcucumber',n:'بيضة مسلوقة مع خيار',cat:'snack',kcal:90,p:7,min:10,ing:['بيضة','خيارة','رشة ملح'],st:['اسلق البيضة ٩ دقايق.','قشّرها وكلها ويا الخيار.']},
+ {id:'roastchickpeas',n:'حمص محمّص بالفرن',cat:'snack',kcal:180,p:9,min:35,ing:['كوب حمص مسلوق ومنشّف','ملعقة زيت','كمون وملح'],st:['اخلط الحمص بالزيت والتوابل.','افرده بصينية واشويه ٢٥ دقيقة على ٢٠٠° لحد ما يتقرمش.']}
 ];
 let rCat='all',rQ='';
 const catOf=id=>CATS.find(c=>c.id===id);
+const MEALP={
+ n:[['lentil','chicken','fruitnuts'],['shakshuka','peastew','jajik'],['labneh','shishtawook','tabbouleh'],['mashsoup','bakedfish','almonds'],['oats','qeema','carrothummus'],['cottage','ovenkofta','applepb'],['foul','sumacchicken','mutabbal']],
+ l:[['eggs','chicken','arabsalad'],['omelette','shrimp','jajik'],['cottage','turkey','eggcucumber'],['shakshuka','bakedfish','almonds'],['chickensoup','steak','arabsalad'],['omelette','tikka','almonds'],['eggs','liver','jajik']]
+};
+let mpMode='n';
+const GUIDE=[
+ ['كيف تفطر؟','ابدأ بماي وتمرة أو شوربة خفيفة، وانتظر ١٠ دقايق، وبعدها الوجبة الرئيسية. الأكل بسرعة بعد صيام طويل يتعب المعدة.'],
+ ['شكل الصحن','نص الصحن خضار، وربعه بروتين (دجاج أو سمك أو بيض أو بقوليات)، وربعه نشويات مثل الرز أو الخبز الأسمر.'],
+ ['الماي والمشروبات','اشرب ماي كافي طول اليوم. القهوة والشاي بدون سكر ولا حليب يعتبرونهم الأغلب مناسبين وقت الصيام.'],
+ ['وقت الأكل','لا تعوّض ساعات الصيام بأكل زيادة. وجبتين مشبعة وسناك خفيف داخل نافذة الأكل تكفي لأغلب الناس.'],
+ ['شنو تقلّل منه','المقليات والعصائر المحلّاة والحلويات والمشروبات الغازية، خصوصاً أول وجبة بعد الصيام.'],
+ ['متى تفطر فوراً؟','إذا حسّيت بدوخة قوية أو خفقان أو غثيان شديد أو رجفة، افطر وارتاح، وإذا تكررت استشر طبيب.'],
+ ['منو ما يناسبه الصيام؟','الحامل والمرضعة، ومرضى السكري أو اللي ياخذون أدوية يومية، ومن هم أقل من ١٨ سنة، واللي عندهم تاريخ مع اضطرابات الأكل. استشر طبيبك قبل لا تجرّب.']
+];
+function mealPlanHtml(){
+ const dn=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'],rows=MEALP[mpMode];
+ let h=`<div class="mpmode" role="group" aria-label="نوع الخطة"><button type="button" data-mp="n" class="${mpMode==='n'?'on':''}">عادية</button><button type="button" data-mp="l" class="${mpMode==='l'?'on':''}">أقل نشويات</button></div><p class="note">وجبتين وسناك لكل يوم داخل نافذة الأكل. دوس على أي وجبة تشوف طريقتها. خطة «أقل نشويات» تقلّل الرز والخبز، وهي مو علاج ولا نظام كيتو.</p>`;
+ rows.forEach((d,i)=>{
+  const rs=d.map(id=>R.find(x=>x.id===id)).filter(Boolean);
+  const k=rs.reduce((a,r)=>a+r.kcal,0),p=rs.reduce((a,r)=>a+r.p,0);
+  h+=`<h3 class="mpday">${dn[i]} <small class="num">· ${ar(k)} سعرة · ${ar(p)} غ بروتين</small></h3>`+rs.map(r=>{const c=catOf(r.cat);return `<div class="rcard" role="button" tabindex="0" data-r="${r.id}"><span class="ic" style="background:${c.c}">${r.n[0]}</span><span class="tx"><b>${r.n}</b><small class="num">${ar(r.kcal)} سعرة · ${ar(r.p)} غ بروتين</small></span></div>`}).join('');
+ });
+ return h;
+}
 function renderRecipes(){
  $('rcats').innerHTML=CATS.map(c=>`<button data-c="${c.id}" class="${c.id===rCat?'on':''}">${c.n}</button>`).join('');
+ const special=rCat==='plan'||rCat==='guide';
+ $('rq').hidden=special;
+ if(rCat==='plan'){$('rcards').innerHTML=mealPlanHtml();return}
+ if(rCat==='guide'){$('rcards').innerHTML=GUIDE.map(g=>`<div class="gd"><h3>${g[0]}</h3><p>${g[1]}</p></div>`).join('')+'<p class="note">معلومات عامة، مو نصيحة طبية.</p>';return}
  const q=rQ.trim();
- const list=R.filter(r=>(rCat==='all'||(rCat==='fav'?S.favs.includes(r.id):r.cat===rCat))&&(!q||r.n.includes(q)||r.ing.some(i=>i.includes(q))));
+ const inCat=r=>rCat==='all'||(rCat==='fav'?S.favs.includes(r.id):rCat==='low'?r.kcal<=300:rCat==='prot'?r.p>=20:r.cat===rCat);
+ const list=R.filter(r=>inCat(r)&&(!q||r.n.includes(q)||r.ing.some(i=>i.includes(q))));
  $('rcards').innerHTML=list.length?list.map(r=>{const c=catOf(r.cat);return `<div class="rcard" role="button" tabindex="0" data-r="${r.id}"><span class="ic" style="background:${c.c}">${r.n[0]}</span><span class="tx"><b>${r.n}</b><small class="num">${ar(r.kcal)} سعرة · ${ar(r.p)} غ بروتين · ${ar(r.min)} دقيقة</small></span><button class="fav ${S.favs.includes(r.id)?'on':''}" data-f="${r.id}" aria-label="مفضلة">${S.favs.includes(r.id)?'♥':'♡'}</button></div>`}).join(''):`<p class="empty">${rCat==='fav'?'بعد ما ضفت وصفات للمفضلة.':'ما لگيت وصفة بهذا الاسم.'}</p>`;
 }
 function openRecipe(id){
@@ -548,6 +660,7 @@ function openRecipe(id){
 }
 function closeRecipe(){$('rdet').hidden=true;$('rlistView').hidden=false;renderRecipes()}
 function toggleFav(id){const i=S.favs.indexOf(id);i<0?S.favs.push(id):S.favs.splice(i,1);save();toast(i<0?'انضافت للمفضلة':'انشالت من المفضلة')}
+$('rcards').addEventListener('click',e=>{const b=e.target.closest('[data-mp]');if(b){mpMode=b.dataset.mp;renderRecipes()}});
 $('rcats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rCat=b.dataset.c;renderRecipes()});
 $('rq').addEventListener('input',e=>{rQ=e.target.value;renderRecipes()});
 $('rcards').addEventListener('click',e=>{const f=e.target.closest('.fav');if(f){e.stopPropagation();toggleFav(f.dataset.f);renderRecipes();return}const c=e.target.closest('.rcard');if(c)openRecipe(c.dataset.r)});
@@ -847,6 +960,7 @@ function cleanImport(d){
  if(num(d.waterGoal)&&d.waterGoal>=4&&d.waterGoal<=16)o.waterGoal=Math.round(d.waterGoal);
  if(['auto','light','dark'].includes(d.theme))o.theme=d.theme;
  o.palette=PALS[d.palette]?d.palette:'sunset';
+ if(d.quiz&&typeof d.quiz==='object'){if(d.quiz.skip===true)o.quiz={skip:true};else if(num(d.quiz.at)){if(d.quiz.flag===true)o.quiz={at:d.quiz.at,flag:true};else if(PLANS.some(p=>p.id===d.quiz.plan))o.quiz={plan:d.quiz.plan,at:d.quiz.at,flag:false}}}
  if(d.alarm&&typeof d.alarm==='object')o.alarm={on:d.alarm.on===true,mode:d.alarm.mode==='auto'?'auto':'fixed',snooze:0};
  if(d.hunger&&typeof d.hunger==='object'&&['brain','gut','emo','slow'].indexOf(d.hunger.type)>=0&&num(d.hunger.at)){const sc={};['brain','gut','emo','slow'].forEach(k=>{const v=d.hunger.scores&&d.hunger.scores[k];sc[k]=num(v)&&v>=0&&v<=6?Math.round(v):0});o.hunger={type:d.hunger.type,scores:sc,at:d.hunger.at}}
  if(d.waterLog&&typeof d.waterLog==='object')for(const[k,v]of Object.entries(d.waterLog))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&num(v)&&v>=0&&v<=40)o.waterLog[k]=Math.round(v);
@@ -876,6 +990,134 @@ $('bkYes').addEventListener('click',()=>{
  applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick();
  toast('رجعت بياناتك');
 });
+
+/* ---- v0.13: long challenges + badges (all derived from the history) ---- */
+function goalDays(){const k=new Set();S.hist.forEach(x=>{if(x.h>=x.g)k.add(todayKey(new Date(x.e)))});return k}
+function longestStreak(){
+ const ds=Array.from(goalDays()).map(k=>{const p=k.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}).sort((a,b)=>a-b);
+ let best=0,run=0,prev=null;
+ ds.forEach(t=>{run=prev!==null&&t-prev===DAY?run+1:1;prev=t;if(run>best)best=run});
+ return best;
+}
+function last30Goal(){const g=goalDays();let c=0;for(let i=0;i<30;i++){const d=new Date();d.setDate(d.getDate()-i);if(g.has(todayKey(d)))c++}return c}
+const BADGES=[
+ {t:'أول صيام',d:'سجّل صيامك الأول',f:()=>S.hist.length>=1},
+ {t:'١٠ صيامات',d:'أكمل ١٠ صيامات',f:()=>S.hist.length>=10},
+ {t:'٣٠ صيام',d:'أكمل ٣٠ صيام',f:()=>S.hist.length>=30},
+ {t:'صيام ١٦ ساعة',d:'صيام واحد ١٦ ساعة أو أكثر',f:()=>S.hist.some(x=>x.h>=16)},
+ {t:'صيام ٢٤ ساعة',d:'صيام واحد يوم كامل',f:()=>S.hist.some(x=>x.h>=24)},
+ {t:'٣ أيام ورا بعض',d:'٣ أيام متتالية بالهدف',f:()=>longestStreak()>=3},
+ {t:'أسبوع كامل',d:'٧ أيام متتالية بالهدف',f:()=>longestStreak()>=7},
+ {t:'شهر كامل',d:'٣٠ يوم متتالي بالهدف',f:()=>longestStreak()>=30},
+ {t:'١٠٠ ساعة',d:'مجموع ١٠٠ ساعة صيام',f:()=>S.hist.reduce((a,x)=>a+x.h,0)>=100},
+ {t:'٥٠٠ ساعة',d:'مجموع ٥٠٠ ساعة صيام',f:()=>S.hist.reduce((a,x)=>a+x.h,0)>=500},
+ {t:'متابع الوزن',d:'سجّل وزنك ٥ مرات',f:()=>S.weights.length>=5},
+ {t:'٢٠ يوم من ٣٠',d:'وصلت الهدف ٢٠ يوم خلال شهر',f:()=>last30Goal()>=20}
+];
+function renderLong(){
+ const st=Math.min(streak(),7),m=Math.min(last30Goal(),20);
+ const card=(t,d,v,n)=>`<div class="chal"><h3>${t}${v>=n?' ✓':''}</h3><p>${d}</p><div class="chbar${v>=n?' done':''}" role="progressbar" aria-label="${t}" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${v}"><i style="width:${v/n*100}%"></i></div><div class="chn2 num">${ar(v)} من ${ar(n)}</div></div>`;
+ $('lchal').innerHTML=card('٧ أيام ورا بعض','اوصل هدف الصيام ٧ أيام متتالية.',st,7)+card('٢٠ يوم من ٣٠','اوصل هدفك بـ ٢٠ يوم من آخر ٣٠ يوم.',m,20);
+ let got=0;
+ $('badges').innerHTML=BADGES.map(b=>{const on=b.f();if(on)got++;return `<li class="${on?'on':''}"><span class="bi" aria-hidden="true">${on?'✓':'·'}</span><b>${b.t}</b><small>${on?'حصلت عليها':b.d}</small></li>`}).join('');
+}
+/* ---- v0.13: onboarding quiz + personal plan ---- */
+const QS=[
+ {t:'شنو هدفك من الصيام؟',o:[['loss','أنزّل وزني'],['health','صحة وطاقة أحسن'],['routine','أنظّم أكلي'],['try','أجرّب بس']]},
+ {t:'شكد خبرتك بالصيام المتقطع؟',o:[['none','ولا مرة جرّبته'],['some','جرّبته قبل'],['reg','أصومه بانتظام']]},
+ {t:'متى تنام عادةً؟',o:[['early','قبل الساعة ١١ مساءً'],['mid','بين ١١ ونص الليل ونص'],['late','بعد الساعة ١ ليلاً']]},
+ {t:'متى تاكل أول وجبة عادةً؟',o:[['am','قبل العاشرة صباحاً'],['mid','بين العاشرة والثانية عشر'],['pm','بعد الثانية عشر ظهراً']]},
+ {t:'شلون جوعك بالصبح؟',o:[['high','أجوع كلش وما أتحمل'],['mid','أجوع شوية'],['low','ما أجوع بالصبح']]},
+ {t:'شكد عمرك؟',o:[['u18','أقل من ١٨ سنة'],['adult','من ١٨ إلى ٥٩'],['60','٦٠ أو أكثر']]},
+ {t:'هل عندك واحد من هذي الحالات؟',o:[['none','لا، ولا وحدة'],['preg','حامل أو مرضعة'],['med','سكري أو أدوية يومية أو مرض مزمن'],['ed','عانيت من اضطراب أكل قبل']]}
+];
+const QLV=['13','14','16','18','20'];
+let qi=0,qa=[];
+function quizPlan(a){
+ const [goal,exp,sleep,first,hun,age,hl]=a;
+ if(age==='u18'||hl!=='none')return {flag:true,why:age==='u18'?'u18':hl};
+ let i=exp==='none'?0:exp==='some'?1:2;
+ if(goal==='loss'&&exp!=='none')i++;
+ if(first==='pm'||hun==='low')i++;
+ if(hun==='high'||first==='am')i--;
+ if(sleep==='late'&&i>1)i--;
+ const cap=exp==='none'?1:exp==='some'?2:4;
+ i=Math.max(0,Math.min(i,cap));
+ if(age==='60')i=Math.min(i,1);
+ return {flag:false,plan:QLV[i],eat:first==='am'?8:first==='mid'?11:13};
+}
+function hh(n){const x=((n%24)+24)%24;return ar(x%12===0?12:x%12)+(x<12?' صباحاً':x<15?' ظهراً':x<18?' عصراً':' مساءً')}
+function renderQuizCard(){
+ const q=S.quiz,c=$('quizCard');
+ if(!q){c.className='qcard';c.innerHTML='<h3>ما متأكد أي خطة تناسبك؟</h3><p>جاوب على ٧ أسئلة قصيرة وأقترحلك الخطة المناسبة. الأجوبة تبقى عندك بالجهاز، وتتزامن ويا حسابك إذا مسجّل.</p><div class="srow"><button class="save" id="quizGo" type="button">ابدأ الاختبار</button><button class="ghost" id="quizLater" type="button">لاحقاً</button></div>';return}
+ c.className='qcard mini';
+ const p=q.plan?PLANS.find(x=>x.id===q.plan):null;
+ c.innerHTML=`<p>${p?`نتيجة اختبارك: خطة <b class="num">${ar(p.h)}:${ar(24-p.h)}</b>`:'اختبار اختيار الخطة'}</p><button class="ghost" id="quizGo" type="button">${p||q.flag?'أعد الاختبار':'سوّي الاختبار'}</button>`;
+}
+function qOpen(){qi=0;qa=[];$('qDlg').hidden=false;qShow()}
+function qClose(){$('qDlg').hidden=true}
+function qShow(){
+ const b=$('qBack');b.hidden=qi===0&&!qa.length;
+ if(qi>=QS.length){qResult();return}
+ const q=QS[qi];$('qStep').textContent=`سؤال ${ar(qi+1)} من ${ar(QS.length)}`;$('qTitle').textContent=q.t;
+ $('qOpts').innerHTML=q.o.map(o=>`<button type="button" data-v="${o[0]}" class="${qa[qi]===o[0]?'on':''}">${o[1]}</button>`).join('');
+ $('qTitle').focus();
+}
+function qResult(){
+ const r=quizPlan(qa);$('qStep').textContent='النتيجة';
+ const warn=r.flag?(r.why==='u18'?'الصيام المتقطع ما يناسب اللي أعمارهم أقل من ١٨ سنة، لأن جسمك بعده يكبر. ما راح أقترح عليك خطة. إذا تريد تغيّر أكلك، احچي ويا طبيب أو أخصائي تغذية.':r.why==='preg'?'الحامل والمرضعة ما ينصحون بالصيام المتقطع. ما راح أقترح خطة، واسألي طبيبتج أول.':r.why==='med'?'السكري والأدوية اليومية ممكن يتأثرون بالصيام (انخفاض السكر مثلاً). لازم تستشير طبيبك قبل لا تبدي، وما راح أقترح خطة.':'اللي عنده تاريخ مع اضطرابات الأكل ممكن الصيام يرجّعله المشكلة. الأفضل تحچي ويا مختص قبل لا تجرّب. ما راح أقترح خطة.'):'';
+ if(r.flag){
+  $('qTitle').textContent='خلّينا نمشي بأمان';
+  $('qOpts').innerHTML=`<div class="qwarn" role="alert">${warn}</div><div class="srow"><button class="save" id="qOk" type="button">فهمت</button></div>`;
+ }else{
+  const p=PLANS.find(x=>x.id===r.plan),eh=24-p.h;
+  $('qTitle').textContent=`خطتك المقترحة: ${ar(p.h)}:${ar(eh)}`;
+  $('qOpts').innerHTML=`<p>${ar(p.n)}. مثلاً تبدي الأكل الساعة ${hh(r.eat)} وتخلصه الساعة ${hh(r.eat+eh)}، وباقي اليوم صيام.</p><div class="qwarn">هذي اقتراحات عامة وما هي نصيحة طبية. إذا حسّيت بدوخة أو تعب شديد، افطر.</div><div class="srow"><button class="save" id="qApply" type="button" data-p="${p.id}">اعتمد الخطة</button><button class="ghost" id="qKeep" type="button" data-p="${p.id}">أخلي خطتي الحالية</button></div>`;
+ }
+ $('qBack').hidden=false;
+}
+$('qOpts').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='qOk'){S.quiz={at:Date.now(),flag:true};save();qClose();renderQuizCard();return}
+ if(b.id==='qApply'||b.id==='qKeep'){
+  S.quiz={plan:b.dataset.p,at:Date.now(),flag:false};
+  if(b.id==='qApply'){S.plan=b.dataset.p;renderPlans();renderHunger();tick()}
+  save();qClose();renderQuizCard();toast(b.id==='qApply'?'تم اعتماد الخطة':'تمام، خطتك ما تغيّرت');return}
+ if(b.dataset.v){qa[qi]=b.dataset.v;qi++;qShow()}
+});
+$('qBack').addEventListener('click',()=>{if(qi>=QS.length){qi=QS.length-1;qa.length=qi}else if(qi>0)qi--;qShow()});
+$('qClose').addEventListener('click',qClose);
+$('qDlg').addEventListener('click',e=>{if(e.target===$('qDlg'))qClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('qDlg').hidden)qClose()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('#quizGo,#quizLater');if(!b)return;
+ if(b.id==='quizGo')qOpen();else{S.quiz={skip:true};save();renderQuizCard()}
+});
+
+/* ---- v0.13: week strip ---- */
+let wkDay='',wkSel=-1;
+function dayInfo(d0){
+ const a=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime(),b=a+864e5;let h=0,ok=false,n=0;
+ S.hist.forEach(x=>{if(x.e>=a&&x.e<b){h+=x.h;n++;if(x.h>=x.g)ok=true}});
+ return {h,ok,n,on:!!S.start&&S.start<b&&Date.now()>=a&&Date.now()<b};
+}
+function renderStrip(){
+ const w=weekStart(new Date()),now=new Date();
+ wkDay=todayKey();let h='',tdi=0;
+ for(let i=0;i<7;i++){const d=new Date(w);d.setDate(w.getDate()+i);const isT=todayKey(d)===wkDay,fut=d>now&&!isT;if(isT)tdi=i;
+  const inf=dayInfo(d);
+  h+=`<button type="button" data-i="${i}" class="${inf.ok?'ok':inf.n||inf.on?'p':''}${isT?' td':''}${fut?' fut':''}" aria-label="${esc(d.toLocaleDateString('ar-IQ',{weekday:'long',day:'numeric',month:'long'}))}"><span>${esc(d.toLocaleDateString('ar-IQ',{weekday:'narrow'}))}</span><b class="num">${ar(d.getDate())}</b></button>`}
+ $('wkStrip').innerHTML=h;
+ if(wkSel<0||wkSel>6)wkSel=tdi;
+ showDay(wkSel);
+}
+function showDay(i){
+ wkSel=i;const w=weekStart(new Date()),d=new Date(w);d.setDate(w.getDate()+i);
+ document.querySelectorAll('#wkStrip button').forEach((b,j)=>b.classList.toggle('sel',j===i));
+ const inf=dayInfo(d),nm=d.toLocaleDateString('ar-IQ',{weekday:'long',day:'numeric',month:'long'});
+ $('wkInfo').textContent=d>new Date()&&todayKey(d)!==todayKey()?`${nm}: لسه ما جا`:inf.n?`${nm}: ${ar(inf.n)===ar(1)?'صيام':'صيامات'} ${ar(inf.h.toFixed(1))} ساعة، ${inf.ok?'وصلت هدفك':'ما وصلت الهدف'}`:inf.on?`${nm}: صايم الآن`:`${nm}: ما كو صيام مسجّل`;
+}
+$('wkStrip').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showDay(+b.dataset.i)});
 
 /* ---- v0.12: end at a chosen time, edit finished fasts ---- */
 const MAXF=72*3600e3;
@@ -913,7 +1155,7 @@ $('eForm').addEventListener('submit',e=>{e.preventDefault();
  S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast('تعدّل الصيام')});
 
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.12.0';
+const APP_VER='0.13.0';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){
@@ -1060,7 +1302,7 @@ function mergeState(L,Rm){
  o.fired=S.fired;o.alarm.snooze=S.alarm.snooze;
  return o;
 }
-function renderAll(){applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick()}
+function renderAll(){renderQuizCard();applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick()}
 function applyRemote(doc){
  if(!doc||!doc.state||typeof doc.state!=='object')return false;
  const rem=cleanImport(Object.assign({},doc.state,{updatedAt:doc.updatedAt}));

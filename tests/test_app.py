@@ -41,7 +41,7 @@ def test_loads_without_errors(page):
     assert page.errs == []
 
 def test_five_plans_default_16(page):
-    assert page.locator("#plans button").count() == 5
+    assert page.locator("#plans button").count() == 7
     assert page.locator("#plans button.on").get_attribute("data-p") == "16"
 
 def test_start_and_stop_fast_logs_history(page):
@@ -91,12 +91,12 @@ def open_recipes(page):
 
 def test_recipes_list_shows_all(page):
     open_recipes(page)
-    assert page.locator("#rcards .rcard").count() == 20
+    assert page.locator("#rcards .rcard").count() == 60
 
 def test_recipes_filter_by_category(page):
     open_recipes(page)
     page.click("#rcats button[data-c=snack]")
-    assert page.locator("#rcards .rcard").count() == 4
+    assert page.locator("#rcards .rcard").count() == 12
 
 def test_recipes_search_by_ingredient(page):
     open_recipes(page)
@@ -111,7 +111,7 @@ def test_recipe_detail_and_back(page):
     assert page.locator("#rdet h2").inner_text() == "شوربة عدس"
     assert page.locator("#rdet ol li").count() == 4
     page.click("#rback")
-    assert page.locator("#rcards .rcard").count() == 20
+    assert page.locator("#rcards .rcard").count() == 60
 
 def test_favourites_persist(page):
     open_recipes(page)
@@ -926,3 +926,129 @@ def test_edit_on_one_device_replaces_old_entry_on_the_other():
         assert b2.locator("#hist li:not(.empty)").count() == 1
         assert 11.9 < b2.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).hist[0].h") < 12.1
         a._browser.close(); b._browser.close(); b2._browser.close()
+
+
+# ---------------- v0.13: plans, window line, week strip, quiz, badges, recipes ----------------
+def test_new_plans_14_and_21(page):
+    ids = page.locator("#plans button").evaluate_all("els=>els.map(e=>e.dataset.p)")
+    assert ids == ["13", "14", "16", "18", "20", "21", "23"]
+    page.click("#plans button[data-p='21']")
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).plan") == "21"
+    assert "٢١ ساعة صيام" in page.locator("#win").inner_text()
+
+def test_window_line_when_fasting(page):
+    page.click("#go")
+    t = page.locator("#win").inner_text()
+    assert "صيام" in t and "أكل" in t and "←" in t
+
+def _seed_days(page, days, hours=17):
+    page.evaluate("""([n,h])=>{const s=JSON.parse(localStorage.getItem('siyami-v1')||'{}');const now=Date.now(),D=864e5;
+      s.hist=Array.from({length:n},(_,i)=>({s:now-i*D-h*36e5,e:now-i*D,g:16,h:h}));localStorage.setItem('siyami-v1',JSON.stringify(s))}""", [days, hours])
+    page.reload(); settle(page)
+
+def test_week_strip_shows_seven_days_and_today(page):
+    assert page.locator("#wkStrip button").count() == 7
+    assert page.locator("#wkStrip button.td").count() == 1
+    assert "ما كو صيام" in page.locator("#wkInfo").inner_text()
+
+def test_week_strip_marks_goal_days_and_tapping_shows_info(page):
+    _seed_days(page, 1)
+    assert page.locator("#wkStrip button.td.ok").count() == 1
+    assert "وصلت هدفك" in page.locator("#wkInfo").inner_text()
+    page.locator("#wkStrip button:not(.td)").first.click()
+    assert page.locator("#wkStrip button.sel:not(.td)").count() == 1
+    assert page.locator("#wkInfo").inner_text() != ""
+
+def test_quiz_recommends_and_applies_plan(page):
+    page.click("#quizGo")
+    for v in ["loss", "some", "mid", "pm", "mid", "adult", "none"]:
+        page.click(f"#qOpts button[data-v={v}]")
+    assert "١٦:٨" in page.locator("#qTitle").inner_text()
+    page.click("#qApply")
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).plan") == "16"
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz.plan") == "16"
+    page.reload(); settle(page)
+    assert "نتيجة اختبارك" in page.locator("#quizCard").inner_text()
+
+def test_quiz_beginner_gets_gentle_plan_and_keep_does_not_change_plan(page):
+    page.click("#quizGo")
+    for v in ["health", "none", "early", "am", "high", "adult", "none"]:
+        page.click(f"#qOpts button[data-v={v}]")
+    assert "١٣:١١" in page.locator("#qTitle").inner_text()
+    page.click("#qKeep")
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).plan") == "16"
+
+@pytest.mark.parametrize("age,health", [("u18", "none"), ("adult", "preg"), ("adult", "med"), ("adult", "ed")])
+def test_quiz_health_flags_give_warning_and_no_plan(page, age, health):
+    page.click("#quizGo")
+    for v in ["loss", "reg", "mid", "pm", "low", age, health]:
+        page.click(f"#qOpts button[data-v={v}]")
+    assert page.locator("#qOpts .qwarn").count() == 1
+    assert page.locator("#qApply").count() == 0
+    page.click("#qOk")
+    st = page.evaluate("JSON.parse(localStorage.getItem('siyami-v1'))")
+    assert st["plan"] == "16" and st["quiz"]["flag"] is True and "plan" not in st["quiz"]
+
+def test_quiz_back_and_close_and_later(page):
+    page.click("#quizGo")
+    page.click("#qOpts button[data-v=loss]")
+    page.click("#qBack")
+    assert "هدفك" in page.locator("#qTitle").inner_text()
+    page.keyboard.press("Escape")
+    expect(page.locator("#qDlg")).to_be_hidden()
+    page.click("#quizLater")
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz") == {"skip": True}
+    assert page.locator("#quizGo").count() == 1
+
+def test_quiz_import_validation(page, tmp_path):
+    f = tmp_path / "q.json"
+    f.write_text('{"app":"siyami","data":{"quiz":{"plan":"99","at":5},"plan":"16"}}', encoding="utf-8")
+    page.click(".tabs button[data-v=log]")
+    page.set_input_files("#bkFile", str(f))
+    expect(page.locator("#bkDlg")).to_be_visible(); page.click("#bkYes")
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz") is None
+
+def test_long_challenges_and_badges_empty_then_seeded(page):
+    page.click(".tabs button[data-v=log]")
+    assert page.locator("#lchal .chal").count() == 2
+    assert page.locator("#badges li").count() == 12
+    assert page.locator("#badges li.on").count() == 0
+    _seed_days(page, 9)
+    page.click(".tabs button[data-v=log]")
+    assert page.locator("#badges li.on").count() == 5
+    assert "٧ من ٧" in page.locator("#lchal").inner_text()
+    assert "٩ من ٢٠" in page.locator("#lchal").inner_text()
+
+def test_recipes_all_sixty_open_with_steps(page):
+    open_recipes(page)
+    ids = page.locator("#rcards .rcard").evaluate_all("els=>els.map(e=>e.dataset.r)")
+    assert len(ids) == 60 and len(set(ids)) == 60
+    for rid in ids:
+        page.click(f".rcard[data-r={rid}] .tx")
+        assert page.locator("#rdet ul li").count() >= 1 and page.locator("#rdet ol li").count() >= 1, rid
+        page.click("#rback")
+
+def test_recipe_goal_filters(page):
+    open_recipes(page)
+    page.click("#rcats button[data-c=low]")
+    assert page.locator("#rcards .rcard").count() == 32
+    page.click("#rcats button[data-c=prot]")
+    assert page.locator("#rcards .rcard").count() == 24
+
+def test_meal_plan_week_and_low_carb_toggle(page):
+    open_recipes(page)
+    page.click("#rcats button[data-c=plan]")
+    assert page.locator(".mpday").count() == 7 and page.locator("#rcards .rcard").count() == 21
+    expect(page.locator("#rq")).to_be_hidden()
+    page.click("[data-mp=l]")
+    assert page.locator("#rcards .rcard").count() == 21 and page.locator("[data-mp=l].on").count() == 1
+    page.locator("#rcards .rcard").first.click()
+    assert page.locator("#rdet h2").inner_text()
+    page.click("#rback")
+    assert page.locator(".mpday").count() == 7
+
+def test_nutrition_guide_shows_health_warning(page):
+    open_recipes(page)
+    page.click("#rcats button[data-c=guide]")
+    assert page.locator(".gd").count() == 7
+    assert "استشر" in page.locator("#rcards").inner_text()
