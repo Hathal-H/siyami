@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>صيامي</title>
-<meta name="theme-color" content="#1F6FA8">
+<meta name="theme-color" content="#FBF5E8">
 <script>
 /* Error reporter: plain ES5 so it runs on any phone. Shows what broke so the user can send a screenshot. */
 (function(){var shown=0;function show(msg,src,line,col){if(shown++>4)return;var go=function(){var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.setAttribute('role','alert');b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#fff1ea;color:#1d1b2e;border-bottom:3px solid #ff7a3d;padding:10px 14px;font:13px/1.5 Tahoma,sans-serif;max-height:45vh;overflow:auto';b.innerHTML='<b style="font-size:15px">صار خطأ بالتطبيق، صوّر هذي الرسالة ودزها لكودي</b><pre dir="ltr" style="white-space:pre-wrap;margin:6px 0 0;font:12px/1.4 monospace;text-align:left"></pre>';document.body.appendChild(b)}var pre=b.getElementsByTagName('pre')[0];pre.textContent+=String(msg)+'\n  at line '+line+':'+col+'\n';if(shown===1)pre.textContent+=navigator.userAgent+'\n';};if(document.body)go();else document.addEventListener('DOMContentLoaded',go)}
@@ -1318,7 +1318,7 @@ $('eForm').addEventListener('submit',e=>{e.preventDefault();
  S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast(adding?'انضاف الصيام':'تعدّل الصيام')});
 
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.16.0';
+const APP_VER='0.16.1';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){
