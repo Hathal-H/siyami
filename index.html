@@ -68,11 +68,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .ring{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:0 auto}
 .ring>svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring .mk{position:absolute;width:40px;height:40px;min-height:0;margin:-20px 0 0 -20px;padding:0;background:transparent;border:0;display:grid;place-items:center}
-.ring .mk i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--mute);border:2px solid var(--line)}
+.ring .mk i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--sc);border:2px solid var(--sc)}
 .ring .mk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ring .mk.on i{background:var(--sun);color:var(--onsun);border-color:var(--card)}
+.ring .mk.on i{background:var(--sc);color:#fff;border-color:#fff}
 .ring .mk.sel i{outline:3px solid var(--ink)}
-.stgtip{background:var(--card);border-radius:14px;padding:10px 14px;margin:10px 0 0;font-size:14px;line-height:1.6;text-align:center}
+.stgtip{background:var(--card);border-radius:14px;padding:10px 14px;margin:10px 0 0;font-size:14px;line-height:1.6;text-align:center;border:2px solid var(--sc,transparent)}
 .stgtip b{display:block;font-size:16px;font-family:Tajawal,sans-serif}.stgtip small{display:block;color:var(--mute)}
 .ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .ring .st{font-size:14px;color:var(--mute)}.ring .big{font-size:clamp(38px,11vw,52px)}
@@ -1111,6 +1111,7 @@ const STG_IC=[
  '<path d="M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-5 3-6 0 2 1 3 2 3 2-2 0-6 2-10z"/>',
  '<path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/>',
  '<path d="M12 3v6M12 15v6M3 12h6M15 12h6M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>'];
+const STG_C=['#D9730D','#1C7ED6','#7C4DCC','#D9363E','#12875A','#B83E8C'];
 let mkKey='',mkSel=-1,tipMin='';
 function renderMarks(){
  const g=plan().h,hrs=S.start?(Date.now()-S.start)/3600e3:-1;
@@ -1120,7 +1121,7 @@ function renderMarks(){
  if(key!==mkKey){mkKey=key;tipMin='';
   const box=$('marks'),had=box.contains(document.activeElement)?document.activeElement.dataset.i:null;
   box.innerHTML=list.map(i=>{const a=STAGES[i].h/g*2*Math.PI,x=50+43.333*Math.sin(a),y=50-43.333*Math.cos(a),on=hrs>=STAGES[i].h;
-   return `<button type="button" class="mk${on?' on':''}${i===mkSel?' sel':''}" data-i="${i}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" aria-label="مرحلة ${STAGES[i].t}${on?'، وصلتها':''}" aria-expanded="${i===mkSel}"><i aria-hidden="true"><svg viewBox="0 0 24 24">${STG_IC[i]}</svg></i></button>`}).join('');
+   return `<button type="button" class="mk${on?' on':''}${i===mkSel?' sel':''}" data-i="${i}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--sc:${STG_C[i]}" aria-label="مرحلة ${STAGES[i].t}${on?'، وصلتها':''}" aria-expanded="${i===mkSel}"><i aria-hidden="true"><svg viewBox="0 0 24 24">${STG_IC[i]}</svg></i></button>`}).join('');
   if(had!==null){const b=box.querySelector(`[data-i="${had}"]`);if(b)b.focus()}
  }
  const tip=$('stgTip');
@@ -1128,7 +1129,7 @@ function renderMarks(){
  const st=STAGES[mkSel];let when=st.h?`تبدي بعد ${ar(st.h)} ساعات من بداية الصيام`:'من بداية الصيام';
  if(hrs>=0){if(hrs>=st.h)when='وصلتها ✓';else{const m=Math.ceil((st.h-hrs)*60);when=`باقيلك ${ar(Math.floor(m/60))} س و${ar(m%60)} د`}}
  const t=mkSel+'|'+when;if(t===tipMin&&!tip.hidden)return;tipMin=t;
- tip.hidden=false;tip.innerHTML=`<b>${st.t}</b>${st.d}<small>${when}</small>`;
+ tip.hidden=false;tip.style.setProperty('--sc',STG_C[mkSel]);tip.innerHTML=`<b>${st.t}</b>${st.d}<small>${when}</small>`;
 }
 $('marks').addEventListener('click',e=>{const b=e.target.closest('.mk');if(!b)return;const i=+b.dataset.i;mkSel=mkSel===i?-1:i;renderMarks()});
 
@@ -1193,7 +1194,7 @@ $('eForm').addEventListener('submit',e=>{e.preventDefault();
  S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast('تعدّل الصيام')});
 
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.14.0';
+const APP_VER='0.14.1';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){

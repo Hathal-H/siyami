@@ -55,7 +55,7 @@
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
-## Tests (last run 2026-12-27): 120/120 passed
+## Tests (last run 2026-12-27): 121/121 passed
 
 - v0.9.0: weekly challenge (derived from hist/waterLog/weights, no new state, so nothing to sync; week starts Saturday; 5 challenges rotate by week index = weeks since epoch % 5), month calendar view (mOff offset, max 24 months back), share card drawn on a 1080x1350 canvas (navigator.share with file when canShare, else PNG download). Tests (70 total) fix time with page.clock.set_fixed_time and mirror the week-index formula in Python.
 - v0.10.0: palettes. Tokens per palette (sun, onsun, sunD, eat, bg, ink, mute, card, line, sel, hero, onhero, hchip, shadow) in 4 palettes x light/dark, selected by html[data-pal] (sunset = no attribute). S.palette synced like other scalars; new user default 'dijla', stored state without palette = 'sunset' (early inline script + load code + cleanImport agree). Header mark glyph, theme-color meta and share-card gradient follow the palette. Contrast of every pair was checked (>=4.5 text, >=3 ring; sunset ring 2.5 kept as the original identity) and is tested for all 8 combos. Home-screen icon is fixed (iOS can't switch it): Dijla clock+wave, PNGs full-bleed. Text colours on --sun backgrounds must use var(--onsun), never a hard-coded ink.

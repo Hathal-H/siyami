@@ -1087,3 +1087,8 @@ def test_ring_mark_icons_are_not_rotated_and_sit_on_the_ring(page):
     b = page.locator("#marks .mk[data-i='1']").bounding_box()  # 4h of 16h: 3 o'clock
     assert abs((b["x"] + b["width"] / 2) - (ring["x"] + ring["width"] * 0.93333)) < 2
     assert abs((b["y"] + b["height"] / 2) - (ring["y"] + ring["height"] / 2)) < 2
+
+def test_ring_marks_each_stage_has_its_own_colour(page):
+    set_state(page, "s.plan='23';s.start=Date.now()-9*3600e3")
+    cols = page.locator("#marks .mk i").evaluate_all("els=>els.map(e=>getComputedStyle(e).borderTopColor==='rgb(255, 255, 255)'?getComputedStyle(e).backgroundColor:getComputedStyle(e).color)")
+    assert len(cols) == 6 and len(set(cols)) == 6
