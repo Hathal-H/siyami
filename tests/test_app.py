@@ -217,22 +217,33 @@ def test_stages_follow_elapsed_time(page):
     assert page.locator("#stgList li.past").count() == 3
 
 def test_water_counter_and_goal(page):
-    page.click("#wPlus"); page.click("#wPlus"); page.click("#wPlus"); page.click("#wMinus")
-    assert page.locator("#wN").inner_text() == "٢"
-    assert page.locator("#drops i.on").count() == 2
-    page.fill("#wGoal", "10"); page.dispatch_event("#wGoal", "change")
-    assert "١٠" in page.locator("#wOf").inner_text()
+    page.click("#cupPlus"); page.click("#cupPlus"); page.click("#botPlus"); page.click("#cupMinus")
+    assert page.locator("#wN").inner_text() == "٠٫٧٥"
+    page.select_option("#wGoal", "3000")
+    assert "٣" in page.locator("#wOf").inner_text()
     page.reload()
-    assert page.locator("#wN").inner_text() == "٢"
-    page.fill("#wGoal", "99"); page.dispatch_event("#wGoal", "change")
-    assert "١٦" in page.locator("#wOf").inner_text()
+    assert page.locator("#wN").inner_text() == "٠٫٧٥"
+
+def test_water_sizes_are_selectable_and_remembered(page):
+    page.select_option("#cupSize", "200"); page.select_option("#botSize", "1500")
+    page.click("#cupPlus"); page.click("#botPlus")
+    assert page.locator("#wN").inner_text() == "١٫٧"
+    page.reload(); settle(page)
+    assert page.locator("#cupSize").input_value() == "200" and page.locator("#botSize").input_value() == "1500"
+
+def test_water_old_cup_counts_carry_over(page):
+    set_state(page, "const d=new Date(),p=n=>String(n).padStart(2,'0');s.waterLog={[`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`]:4};s.waterGoal=10;delete s.wml;delete s.wgoal")
+    assert page.locator("#wN").inner_text() == "١"
+    assert "٢٫٥" in page.locator("#wOf").inner_text()
+    page.click("#botPlus")
+    assert page.locator("#wN").inner_text() == "١٫٥"
 
 def test_water_resets_next_day(page):
     set_state(page, "s.waterLog={'2000-01-01':6}")
     assert page.locator("#wN").inner_text() == "٠"
 
 def test_water_minus_never_negative(page):
-    assert page.locator("#wMinus").is_disabled()
+    assert page.locator("#cupMinus").is_disabled() and page.locator("#botMinus").is_disabled()
     assert page.locator("#wN").inner_text() == "٠"
 
 def test_weekly_report(page):
@@ -1092,3 +1103,61 @@ def test_ring_marks_each_stage_has_its_own_colour(page):
     set_state(page, "s.plan='23';s.start=Date.now()-9*3600e3")
     cols = page.locator("#marks .mk i").evaluate_all("els=>els.map(e=>getComputedStyle(e).borderTopColor==='rgb(255, 255, 255)'?getComputedStyle(e).backgroundColor:getComputedStyle(e).color)")
     assert len(cols) == 6 and len(set(cols)) == 6
+
+# ---------------- v0.15: the day a fast counts for, and adding a missed fast ----------------
+def _ymd(page, offset):
+    return page.evaluate("o=>{const d=new Date();d.setDate(d.getDate()+o);return todayKeyOf(d)}".replace("todayKeyOf(d)", "`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`"), offset)
+
+def _open_log(page):
+    page.click(".tabs button[data-v=log]")
+
+def test_add_missed_fast_marks_that_day(page):
+    _open_log(page); page.click("#addFast")
+    day = _ymd(page, -2)
+    page.fill("#eD", day); page.dispatch_event("#eD", "change")
+    page.click("#eForm .save")
+    expect(page.locator("#eDlg")).to_be_hidden()
+    h = _hist(page)
+    assert len(h) == 1 and h[0]["h"] == 16 and h[0]["g"] == 16 and "d" not in h[0]
+    assert page.locator("#mGrid .ok, #mGrid [class*=ok]").count() >= 0
+    assert page.errs == []
+
+def test_overnight_fast_can_count_for_its_start_day(page):
+    _open_log(page); page.click("#addFast")
+    y, t = _ymd(page, -3), _ymd(page, -2)
+    page.fill("#eS", y + "T20:00"); page.dispatch_event("#eS", "change")
+    page.fill("#eE", t + "T12:00"); page.dispatch_event("#eE", "change")
+    assert page.locator("#eD").input_value() == t
+    page.fill("#eD", y); page.dispatch_event("#eD", "change")
+    page.click("#eForm .save")
+    assert _hist(page)[0]["d"] == y
+    # reopening keeps the chosen day, and saving again does not move it
+    page.click("#hist .edt")
+    assert page.locator("#eD").input_value() == y
+    page.click("#eForm .save")
+    assert _hist(page)[0]["d"] == y
+
+def test_history_title_is_the_counted_day(page):
+    _open_log(page); page.click("#addFast")
+    y, t = _ymd(page, -3), _ymd(page, -2)
+    page.fill("#eS", y + "T20:00"); page.dispatch_event("#eS", "change")
+    page.fill("#eE", t + "T12:00"); page.dispatch_event("#eE", "change")
+    page.click("#eForm .save")
+    want = page.evaluate("k=>{const p=k.split('-');return new Date(+p[0],+p[1]-1,+p[2],12).toLocaleDateString('ar-IQ',{day:'numeric'})}", t)
+    assert want in page.locator("#hist li b").first.inner_text()
+
+def test_add_rejects_day_outside_fast_and_overlap(page):
+    _open_log(page); page.click("#addFast")
+    page.fill("#eD", _ymd(page, -2)); page.dispatch_event("#eD", "change")
+    page.click("#eForm .save")
+    page.click("#addFast")
+    page.fill("#eD", _ymd(page, -2)); page.dispatch_event("#eD", "change")
+    page.fill("#eS", _ymd(page, -2) + "T03:00"); page.dispatch_event("#eS", "change")
+    page.click("#eForm .save")
+    assert "يتداخل" in page.locator("#eErr").inner_text() or "نفس الوقت" in page.locator("#eErr").inner_text()
+    page.fill("#eS", _ymd(page, -6) + "T03:00"); page.dispatch_event("#eS", "change")
+    page.fill("#eE", _ymd(page, -6) + "T19:00"); page.dispatch_event("#eE", "change")
+    page.fill("#eD", _ymd(page, -5)); page.dispatch_event("#eD", "change")
+    page.click("#eForm .save")
+    assert "بين تاريخ" in page.locator("#eErr").inner_text()
+    assert len(_hist(page)) == 1

@@ -145,6 +145,13 @@ h2{font-size:22px;margin:26px 0 10px}
 .water{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:12px}
 .wtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .water .big{font-size:40px}.wof{color:var(--mute);margin-inline-start:8px}
+.wbar{height:12px;border-radius:8px;background:var(--line);overflow:hidden}.wbar i{display:block;height:100%;width:0;background:var(--sun);transition:width .3s}
+.wrow{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.wc{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--bg);border-radius:14px;padding:6px 8px;min-height:52px}
+.wc svg{width:26px;height:26px;fill:none;stroke:var(--sunD);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wc label{font-weight:600}
+.water select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px}
+.addf{width:100%;margin-bottom:10px;background:var(--card)}
 .wbtn{display:flex;gap:8px}.water .ghost{background:var(--bg)}.sq{min-width:52px;font-size:24px;padding:0}
 .drops{display:flex;flex-wrap:wrap;gap:6px}
 .drops i{width:22px;height:28px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--line)}
@@ -249,10 +256,11 @@ h2{font-size:22px;margin:26px 0 10px}
  </div>
  <h2>الماي اليوم</h2>
  <div class="water">
-  <div class="wtop"><div><span class="big num" id="wN">٠</span><span class="wof" id="wOf">من ٨ أكواب</span></div>
-   <div class="wbtn"><button class="ghost sq" id="wMinus" aria-label="شيل كوب">−</button><button class="save sq" id="wPlus" aria-label="ضيف كوب">+</button></div></div>
-  <div class="drops" id="drops" aria-hidden="true"></div>
-  <div class="srow"><label for="wGoal" class="dl">هدفك اليومي (أكواب)</label><input type="number" id="wGoal" min="4" max="16" step="1" inputmode="numeric"></div>
+  <div class="wtop"><div><span class="big num" id="wN">٠</span><span class="wof" id="wOf">من ٢ لتر</span></div></div>
+  <div class="wbar" id="wBar" role="progressbar" aria-label="الماي اليوم" aria-valuemin="0"><i></i></div>
+  <div class="wrow"><button class="ghost sq" id="cupMinus" type="button" aria-label="شيل كوب">−</button><div class="wc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14l-2 15H7zM6 10h12"/></svg><label for="cupSize">كوب</label><select id="cupSize"><option value="150">١٥٠ مل</option><option value="200">٢٠٠ مل</option><option value="250">٢٥٠ مل</option><option value="300">٣٠٠ مل</option><option value="350">٣٥٠ مل</option></select></div><button class="save sq" id="cupPlus" type="button" aria-label="ضيف كوب">+</button></div>
+  <div class="wrow"><button class="ghost sq" id="botMinus" type="button" aria-label="شيل بطل">−</button><div class="wc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4v3l2 4v12H8V9l2-4zM8 13h8"/></svg><label for="botSize">بطل</label><select id="botSize"><option value="330">٣٣٠ مل</option><option value="500">٥٠٠ مل</option><option value="600">٦٠٠ مل</option><option value="750">٧٥٠ مل</option><option value="1000">١ لتر</option><option value="1500">١٫٥ لتر</option></select></div><button class="save sq" id="botPlus" type="button" aria-label="ضيف بطل">+</button></div>
+  <div class="srow"><label for="wGoal" class="dl">هدفك اليومي</label><select id="wGoal"><option value="1000">١ لتر</option><option value="1500">١٫٥ لتر</option><option value="2000">٢ لتر</option><option value="2500">٢٫٥ لتر</option><option value="3000">٣ لتر</option><option value="3500">٣٫٥ لتر</option><option value="4000">٤ لتر</option></select></div>
  </div>
  <h2>نمط جوعك</h2>
  <div class="hq" id="hq">
@@ -339,6 +347,7 @@ h2{font-size:22px;margin:26px 0 10px}
   <div class="mgrid" id="mGrid"></div>
  </div>
  <h2>سجل الصيام</h2>
+ <button class="ghost addf" id="addFast" type="button">+ أضف صيام فائت</button>
  <ul class="list" id="hist"></ul>
  <h2>حسابك</h2>
  <div class="acct" id="acct">
@@ -377,6 +386,7 @@ h2{font-size:22px;margin:26px 0 10px}
  <div class="dlg" id="eDlg" hidden>
   <form class="dbox" id="eForm" role="dialog" aria-modal="true" aria-labelledby="eTitle" novalidate>
    <h3 id="eTitle">تعديل الصيام</h3>
+   <label class="elb" for="eD">ينحسب ليوم</label><input type="date" id="eD" required>
    <label class="elb" for="eS">البداية</label><input type="datetime-local" id="eS" required>
    <label class="elb" for="eE">النهاية</label><input type="datetime-local" id="eE" required>
    <p class="err" id="eErr" role="alert"></p>
@@ -469,7 +479,7 @@ const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(2,'0');
 const KEY='siyami-v1';
-let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},theme:'auto',palette:'dijla',hunger:null,quiz:null,alarm:{on:false,mode:'fixed',snooze:0},updatedAt:0,deleted:{h:[],w:[]}};
+let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',waterGoal:8,waterLog:{},wml:{},wgoal:0,cup:250,bot:500,theme:'auto',palette:'dijla',hunger:null,quiz:null,alarm:{on:false,mode:'fixed',snooze:0},updatedAt:0,deleted:{h:[],w:[]}};
 const DEF=JSON.stringify(S);
 try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);S=Object.assign(S,p);if(!p.palette)S.palette='sunset'}}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -518,18 +528,21 @@ $('go').addEventListener('click',()=>{
 });
 
 function streak(){
- const days=new Set(S.hist.filter(x=>x.h>=x.g).map(x=>new Date(x.e).toDateString()));
+ const days=new Set(S.hist.filter(x=>x.h>=x.g).map(x=>new Date(dayTs(x)).toDateString()));
  let n=0,d=new Date();
  if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);
  while(days.has(d.toDateString())){n++;d.setDate(d.getDate()-1)}
  return n;
 }
+/* The day a fast counts for: the day it ended, unless the user picked another one (x.d). */
+function dayOf(x){return x.d||todayKey(new Date(x.e))}
+function dayTs(x){const p=dayOf(x).split('-');return new Date(+p[0],+p[1]-1,+p[2],12).getTime()}
 function renderLog(){
  renderWeek();renderChal();renderLong();renderMonth();renderStrip();renderQuizCard();
  const H=S.hist,ok=H.filter(x=>x.h>=x.g).length;
  const longest=H.reduce((m,x)=>Math.max(m,x.h),0),avg=H.length?H.reduce((a,x)=>a+x.h,0)/H.length:0;
  $('stats').innerHTML=`<div><span class="big num">${ar(H.length)}</span><small>مرات الصيام</small></div><div><span class="big num">${ar(longest.toFixed(1))}</span><small>أطول صيام (ساعة)</small></div><div><span class="big num">${ar(H.length?Math.round(ok/H.length*100):0)}٪</span><small>نسبة الالتزام</small></div>`;
- $('hist').innerHTML=H.length?H.map((x,i)=>`<li><div><b>${esc(fmtD(x.s))}</b><small class="num">${esc(fmtT(x.s))} ← ${esc(fmtT(x.e))} · هدف ${ar(x.g)} ساعة</small></div><span class="${x.h>=x.g?'ok':'no'} num">${ar(x.h.toFixed(1))} س</span><button class="edt" data-i="${i}" aria-label="تعديل">✎</button><button class="del" data-i="${i}" aria-label="حذف">×</button></li>`).join(''):'<li class="empty">بعد ما سجّلت أي صيام. ابدأ من تبويب المؤقت.</li>';
+ $('hist').innerHTML=H.length?H.map((x,i)=>`<li><div><b>${esc(fmtD(dayTs(x)))}</b><small class="num">${esc(fmtT(x.s))} ← ${esc(fmtT(x.e))} · هدف ${ar(x.g)} ساعة</small></div><span class="${x.h>=x.g?'ok':'no'} num">${ar(x.h.toFixed(1))} س</span><button class="edt" data-i="${i}" aria-label="تعديل">✎</button><button class="del" data-i="${i}" aria-label="حذف">×</button></li>`).join(''):'<li class="empty">بعد ما سجّلت أي صيام. ابدأ من تبويب المؤقت.</li>';
  $('streak').textContent=`${ar(streak())} يوم متتالي`;
 }
 $('hist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;const it=S.hist.splice(+b.dataset.i,1)[0];tomb('h',it.s);save();renderLog();undo(()=>{S.hist.splice(+b.dataset.i,0,it);untomb('h',it.s);save();renderLog()})});
@@ -848,23 +861,33 @@ function renderStages(){
 }
 
 let waterDay='';
+/* Water is kept in millilitres (wml). waterLog/waterGoal are the older cup counts (1 cup = 250 ml). */
+const CUP_SIZES=[150,200,250,300,350],BOT_SIZES=[330,500,600,750,1000,1500];
+function mlOf(k){const v=S.wml&&S.wml[k];return v!==undefined?v:(S.waterLog[k]||0)*250}
+function goalMl(){return S.wgoal||(S.waterGoal||8)*250}
+const litres=ml=>ar(+(ml/1000).toFixed(2)).replace('.','٫');
 function renderWater(){
  waterDay=todayKey();
- const n=S.waterLog[waterDay]||0,g=S.waterGoal||8;
- $('wN').textContent=ar(n);$('wOf').textContent=`من ${ar(g)} أكواب`;
- $('drops').innerHTML=Array.from({length:Math.max(g,n)},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
- $('wGoal').value=g;$('wMinus').disabled=n<=0;
+ const n=mlOf(waterDay),g=goalMl();
+ $('wN').textContent=litres(n);$('wOf').textContent=`من ${litres(g)} لتر`;
+ const bar=$('wBar');bar.firstElementChild.style.width=Math.min(100,n/g*100)+'%';bar.setAttribute('aria-valuemax',g);bar.setAttribute('aria-valuenow',n);
+ const sel=$('wGoal');if(![...sel.options].some(o=>+o.value===g))sel.add(new Option(litres(g)+' لتر',g));sel.value=g;
+ $('cupSize').value=S.cup||250;$('botSize').value=S.bot||500;
+ $('cupMinus').disabled=$('botMinus').disabled=n<=0;
 }
-function addWater(d){
- const k=todayKey(),n=Math.max(0,Math.min(40,(S.waterLog[k]||0)+d));S.waterLog[k]=n;
- const keep=Object.keys(S.waterLog).sort().slice(-60);S.waterLog=Object.fromEntries(keep.map(x=>[x,S.waterLog[x]]));
- save();renderWater();if(d>0&&n===(S.waterGoal||8))toast('وصلت هدف الماي اليوم!');
+function addWater(ml){
+ const k=todayKey(),was=mlOf(k),n=Math.max(0,Math.min(10000,was+ml));S.wml=S.wml||{};S.wml[k]=n;
+ const keep=Object.keys(S.wml).sort().slice(-60);S.wml=Object.fromEntries(keep.map(x=>[x,S.wml[x]]));
+ save();renderWater();if(was<goalMl()&&n>=goalMl())toast('وصلت هدف الماي اليوم!');
 }
-$('wPlus').addEventListener('click',()=>addWater(1));
-$('wMinus').addEventListener('click',()=>addWater(-1));
-$('wGoal').addEventListener('change',e=>{let v=Math.round(+e.target.value);if(!(v>=4&&v<=16))v=Math.min(16,Math.max(4,v||8));S.waterGoal=v;save();renderWater()});
+[['cup',250],['bot',500]].forEach(([k,def])=>{
+ $(k+'Plus').addEventListener('click',()=>addWater(S[k]||def));
+ $(k+'Minus').addEventListener('click',()=>addWater(-(S[k]||def)));
+ $(k+'Size').addEventListener('change',e=>{S[k]=+e.target.value;save();renderWater()});
+});
+$('wGoal').addEventListener('change',e=>{S.wgoal=+e.target.value;save();renderWater()});
 
-function dayHours(key){return S.hist.filter(x=>todayKey(new Date(x.e))===key).reduce((a,x)=>a+x.h,0)}
+function dayHours(key){return S.hist.filter(x=>dayOf(x)===key).reduce((a,x)=>a+x.h,0)}
 function renderWeek(){
  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d});
  const vals=days.map(d=>dayHours(todayKey(d)));
@@ -882,11 +905,11 @@ function renderWeek(){
 const DAY=864e5;
 function weekStart(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+1)%7);return x}
 const CHALS=[
- {id:'days5',t:'٥ أيام وصلت هدفك',d:'اوصل هدف صيامك بـ ٥ أيام مختلفة هذا الأسبوع.',n:5,u:'يوم',f:(a,b)=>{const k=new Set();S.hist.forEach(x=>{if(x.e>=a&&x.e<b&&x.h>=x.g)k.add(todayKey(new Date(x.e)))});return k.size}},
- {id:'long2',t:'صيامين ١٦ ساعة',d:'سوّي صيامين على الأقل كل واحد ١٦ ساعة أو أكثر.',n:2,u:'صيام',f:(a,b)=>S.hist.filter(x=>x.e>=a&&x.e<b&&x.h>=16).length},
- {id:'water5',t:'ماي كافي ٥ أيام',d:'اوصل هدف الماي اليومي بـ ٥ أيام.',n:5,u:'يوم',f:(a,b)=>{let c=0;for(let t=a;t<b;t+=DAY){const k=todayKey(new Date(t));if((S.waterLog[k]||0)>=(S.waterGoal||8))c++}return c}},
+ {id:'days5',t:'٥ أيام وصلت هدفك',d:'اوصل هدف صيامك بـ ٥ أيام مختلفة هذا الأسبوع.',n:5,u:'يوم',f:(a,b)=>{const k=new Set();S.hist.forEach(x=>{if(dayTs(x)>=a&&dayTs(x)<b&&x.h>=x.g)k.add(todayKey(new Date(dayTs(x))))});return k.size}},
+ {id:'long2',t:'صيامين ١٦ ساعة',d:'سوّي صيامين على الأقل كل واحد ١٦ ساعة أو أكثر.',n:2,u:'صيام',f:(a,b)=>S.hist.filter(x=>dayTs(x)>=a&&dayTs(x)<b&&x.h>=16).length},
+ {id:'water5',t:'ماي كافي ٥ أيام',d:'اوصل هدف الماي اليومي بـ ٥ أيام.',n:5,u:'يوم',f:(a,b)=>{let c=0;for(let t=a;t<b;t+=DAY){const k=todayKey(new Date(t));if(mlOf(k)>=goalMl())c++}return c}},
  {id:'weigh3',t:'سجّل وزنك ٣ مرات',d:'سجّل وزنك ٣ مرات هذا الأسبوع حتى تشوف الاتجاه.',n:3,u:'مرة',f:(a,b)=>S.weights.filter(x=>x.t>=a&&x.t<b).length},
- {id:'hrs60',t:'٦٠ ساعة صيام',d:'اجمع ٦٠ ساعة صيام خلال الأسبوع.',n:60,u:'ساعة',f:(a,b)=>Math.floor(S.hist.filter(x=>x.e>=a&&x.e<b).reduce((q,x)=>q+x.h,0))}
+ {id:'hrs60',t:'٦٠ ساعة صيام',d:'اجمع ٦٠ ساعة صيام خلال الأسبوع.',n:60,u:'ساعة',f:(a,b)=>Math.floor(S.hist.filter(x=>dayTs(x)>=a&&dayTs(x)<b).reduce((q,x)=>q+x.h,0))}
 ];
 function curChal(){const w=weekStart(new Date());return CHALS[Math.floor(Date.UTC(w.getFullYear(),w.getMonth(),w.getDate())/DAY/7)%CHALS.length]}
 function renderChal(){
@@ -897,7 +920,7 @@ function renderChal(){
 let mOff=0;
 function monthData(y,m){
  const days={};let tot=0,cnt=0,ok=0,lg=0;
- S.hist.forEach(x=>{const d=new Date(x.e);if(d.getFullYear()!==y||d.getMonth()!==m)return;
+ S.hist.forEach(x=>{const d=new Date(dayTs(x));if(d.getFullYear()!==y||d.getMonth()!==m)return;
   const k=d.getDate(),o=days[k]||(days[k]={h:0,ok:false});o.h+=x.h;if(x.h>=x.g){o.ok=true;ok++}tot+=x.h;cnt++;if(x.h>lg)lg=x.h});
  return {days,tot,cnt,ok,lg};
 }
@@ -961,7 +984,7 @@ function cleanImport(d){
  const o=JSON.parse(DEF);
  if(PLANS.some(p=>p.id===d.plan))o.plan=d.plan;
  o.start=num(d.start)&&d.start<=Date.now()?d.start:null;
- o.hist=(Array.isArray(d.hist)?d.hist:[]).filter(x=>x&&num(x.s)&&num(x.e)&&num(x.g)&&num(x.h)&&x.e>=x.s).map(x=>({s:x.s,e:x.e,g:x.g,h:x.h})).slice(0,2000);
+ o.hist=(Array.isArray(d.hist)?d.hist:[]).filter(x=>x&&num(x.s)&&num(x.e)&&num(x.g)&&num(x.h)&&x.e>=x.s).map(x=>Object.assign({s:x.s,e:x.e,g:x.g,h:x.h},/^\d{4}-\d{2}-\d{2}$/.test(x.d)?{d:x.d}:{})).slice(0,2000);
  o.weights=(Array.isArray(d.weights)?d.weights:[]).filter(x=>x&&num(x.t)&&num(x.v)&&x.v>20&&x.v<300).map(x=>({t:x.t,v:x.v})).slice(0,2000);
  o.favs=(Array.isArray(d.favs)?d.favs:[]).filter(id=>R.some(r=>r.id===id));
  if(d.notif&&typeof d.notif==='object')o.notif={end:d.notif.end===true,pre:d.notif.pre===true};
@@ -972,6 +995,9 @@ function cleanImport(d){
  if(d.quiz&&typeof d.quiz==='object'){if(d.quiz.skip===true)o.quiz={skip:true};else if(num(d.quiz.at)){if(d.quiz.flag===true)o.quiz={at:d.quiz.at,flag:true};else if(PLANS.some(p=>p.id===d.quiz.plan))o.quiz={plan:d.quiz.plan,at:d.quiz.at,flag:false}}}
  if(d.alarm&&typeof d.alarm==='object')o.alarm={on:d.alarm.on===true,mode:d.alarm.mode==='auto'?'auto':'fixed',snooze:0};
  if(d.hunger&&typeof d.hunger==='object'&&['brain','gut','emo','slow'].indexOf(d.hunger.type)>=0&&num(d.hunger.at)){const sc={};['brain','gut','emo','slow'].forEach(k=>{const v=d.hunger.scores&&d.hunger.scores[k];sc[k]=num(v)&&v>=0&&v<=6?Math.round(v):0});o.hunger={type:d.hunger.type,scores:sc,at:d.hunger.at}}
+ if(num(d.wgoal)&&d.wgoal>=1000&&d.wgoal<=4000)o.wgoal=Math.round(d.wgoal);
+ if(CUP_SIZES.includes(d.cup))o.cup=d.cup;if(BOT_SIZES.includes(d.bot))o.bot=d.bot;
+ if(d.wml&&typeof d.wml==='object'){o.wml={};for(const[k,v]of Object.entries(d.wml))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&num(v)&&v>=0&&v<=10000)o.wml[k]=Math.round(v)}
  if(d.waterLog&&typeof d.waterLog==='object')for(const[k,v]of Object.entries(d.waterLog))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&num(v)&&v>=0&&v<=40)o.waterLog[k]=Math.round(v);
  const ids=a=>(Array.isArray(a)?a:[]).filter(num).slice(-500);
  if(d.deleted&&typeof d.deleted==='object')o.deleted={h:ids(d.deleted.h),w:ids(d.deleted.w)};
@@ -1001,7 +1027,7 @@ $('bkYes').addEventListener('click',()=>{
 });
 
 /* ---- v0.13: long challenges + badges (all derived from the history) ---- */
-function goalDays(){const k=new Set();S.hist.forEach(x=>{if(x.h>=x.g)k.add(todayKey(new Date(x.e)))});return k}
+function goalDays(){const k=new Set();S.hist.forEach(x=>{if(x.h>=x.g)k.add(dayOf(x))});return k}
 function longestStreak(){
  const ds=Array.from(goalDays()).map(k=>{const p=k.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}).sort((a,b)=>a-b);
  let best=0,run=0,prev=null;
@@ -1137,7 +1163,7 @@ $('marks').addEventListener('click',e=>{const b=e.target.closest('.mk');if(!b)re
 let wkDay='',wkSel=-1;
 function dayInfo(d0){
  const a=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime(),b=a+864e5;let h=0,ok=false,n=0;
- S.hist.forEach(x=>{if(x.e>=a&&x.e<b){h+=x.h;n++;if(x.h>=x.g)ok=true}});
+ S.hist.forEach(x=>{const t=dayTs(x);if(t>=a&&t<b){h+=x.h;n++;if(x.h>=x.g)ok=true}});
  return {h,ok,n,on:!!S.start&&S.start<b&&Date.now()>=a&&Date.now()<b};
 }
 function renderStrip(){
@@ -1172,8 +1198,18 @@ $('endForm').addEventListener('submit',e=>{e.preventDefault();
  if(ms-S.start>MAXF){$('endErr').textContent='أطول صيام ممكن ٧٢ ساعة.';return}
  finishFast(Math.min(ms,now));$('endForm').hidden=true;renderPlans();tick()});
 let editIdx=-1;
-function openEdit(i){const x=S.hist[i];if(!x)return;editIdx=i;const n=Date.now();
- $('eS').value=localInput(x.s);$('eE').value=localInput(x.e);$('eS').max=localInput(n);$('eE').max=localInput(n);$('eErr').textContent='';$('eDlg').hidden=false;$('eS').focus()}
+let dayTouched=false,timeTouched=false;
+function showEdit(title,d,st,en){const n=Date.now();
+ $('eTitle').textContent=title;$('eD').value=d;$('eS').value=localInput(st);$('eE').value=localInput(en);
+ $('eD').max=todayKey();$('eS').max=localInput(n);$('eE').max=localInput(n);$('eErr').textContent='';$('eDlg').hidden=false;$('eD').focus()}
+function openEdit(i){const x=S.hist[i];if(!x)return;editIdx=i;dayTouched=!!x.d;timeTouched=true;showEdit('تعديل الصيام',dayOf(x),x.s,x.e)}
+/* Suggested times for a missed day: end at 18:00 (or now), lasting the plan's hours. */
+function guessTimes(key){const p=key.split('-'),en=Math.min(new Date(+p[0],+p[1]-1,+p[2],18).getTime(),Date.now());return[en-plan().h*3600e3,en]}
+function openAdd(){editIdx=-1;dayTouched=false;timeTouched=false;const d=new Date();d.setDate(d.getDate()-1);const k=todayKey(d),t=guessTimes(k);showEdit('أضف صيام فائت',k,t[0],t[1])}
+$('addFast').addEventListener('click',openAdd);
+$('eD').addEventListener('change',()=>{const k=$('eD').value;if(!k)return;
+ if(editIdx<0&&!timeTouched){const t=guessTimes(k);$('eS').value=localInput(t[0]);$('eE').value=localInput(t[1])}else dayTouched=true});
+['eS','eE'].forEach(id=>$(id).addEventListener('change',()=>{timeTouched=true;if(!dayTouched&&$('eE').value)$('eD').value=$('eE').value.slice(0,10)}));
 function closeEdit(){$('eDlg').hidden=true;editIdx=-1}
 $('hist').addEventListener('click',e=>{const b=e.target.closest('.edt');if(b)openEdit(+b.dataset.i)});
 $('eNo').addEventListener('click',closeEdit);
@@ -1181,20 +1217,27 @@ $('eDlg').addEventListener('click',e=>{if(e.target===$('eDlg'))closeEdit()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('eDlg').hidden)closeEdit()});
 $('eS').addEventListener('input',()=>{$('eErr').textContent=''});$('eE').addEventListener('input',()=>{$('eErr').textContent=''});
 $('eForm').addEventListener('submit',e=>{e.preventDefault();
- const x=S.hist[editIdx];if(!x){closeEdit();return}
- const vs=$('eS').value,ve=$('eE').value,now=Date.now();
- let s=vs===localInput(x.s)?x.s:new Date(vs).getTime(),en=ve===localInput(x.e)?x.e:new Date(ve).getTime();
- if(!vs||!ve||isNaN(s)||isNaN(en)){$('eErr').textContent='اختار تاريخ ووقت للبداية والنهاية.';return}
- if(en>now+60e3){$('eErr').textContent='ما يصير وقت الانتهاء بالمستقبل.';return}
- if(en<=s+60e3){$('eErr').textContent='لازم النهاية تكون بعد البداية.';return}
- if(en-s>MAXF){$('eErr').textContent='أطول صيام ممكن ٧٢ ساعة.';return}
- if(s!==x.s&&S.hist.some((y,j)=>j!==editIdx&&y.s===s)){$('eErr').textContent='عندك صيام ثاني ببداية نفس الوقت.';return}
- if(s!==x.s){tomb('h',x.s);untomb('h',s)}
- x.s=s;x.e=Math.min(en,now);x.h=+((x.e-x.s)/3600e3).toFixed(2);
- S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast('تعدّل الصيام')});
+ const adding=editIdx<0,x=adding?null:S.hist[editIdx];if(!adding&&!x){closeEdit();return}
+ const vs=$('eS').value,ve=$('eE').value,d=$('eD').value,now=Date.now();
+ let s=x&&vs===localInput(x.s)?x.s:new Date(vs).getTime(),en=x&&ve===localInput(x.e)?x.e:new Date(ve).getTime();
+ const err=m=>{$('eErr').textContent=m};
+ if(!d||!vs||!ve||isNaN(s)||isNaN(en))return err('اختار اليوم ووقت البداية والنهاية.');
+ if(en>now+60e3)return err('ما يصير وقت الانتهاء بالمستقبل.');
+ if(en<=s+60e3)return err('لازم النهاية تكون بعد البداية.');
+ if(en-s>MAXF)return err('أطول صيام ممكن ٧٢ ساعة.');
+ if(d<todayKey(new Date(s))||d>todayKey(new Date(en)))return err('«ينحسب ليوم» لازم يكون بين تاريخ البداية وتاريخ النهاية.');
+ if((adding||s!==x.s)&&S.hist.some((y,j)=>j!==editIdx&&y.s===s))return err('عندك صيام ثاني ببداية نفس الوقت.');
+ if(adding&&(S.hist.some(y=>s<y.e&&en>y.s)||(S.start&&en>S.start)))return err('هذا الوقت يتداخل ويا صيام ثاني مسجّل.');
+ en=Math.min(en,now);
+ let t=x;
+ if(adding){t={s:s,e:en,g:plan().h,h:0};S.hist.push(t);untomb('h',s)}
+ else if(s!==x.s){tomb('h',x.s);untomb('h',s)}
+ t.s=s;t.e=en;t.h=+((en-s)/3600e3).toFixed(2);
+ if(d===todayKey(new Date(en)))delete t.d;else t.d=d;
+ S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast(adding?'انضاف الصيام':'تعدّل الصيام')});
 
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.14.1';
+const APP_VER='0.15.0';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){
@@ -1337,6 +1380,7 @@ function mergeState(L,Rm){
  o.hist=union(older.hist,newer.hist,'s').filter(x=>!dh.has(x.s)).sort((a,b)=>b.s-a.s).slice(0,2000);
  o.weights=union(older.weights,newer.weights,'t').filter(x=>!dw.has(x.t)).sort((a,b)=>b.t-a.t).slice(0,2000);
  o.waterLog=Object.assign({},older.waterLog,newer.waterLog);
+ o.wml=Object.assign({},older.wml,newer.wml);
  o.updatedAt=Math.max(L.updatedAt||0,Rm.updatedAt||0);
  o.fired=S.fired;o.alarm.snooze=S.alarm.snooze;
  return o;
