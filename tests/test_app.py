@@ -41,7 +41,7 @@ def test_loads_without_errors(page):
     assert page.errs == []
 
 def test_five_plans_default_16(page):
-    assert page.locator("#plans button").count() == 7
+    assert page.locator("#plans button").count() == 8
     assert page.locator("#plans button.on").get_attribute("data-p") == "16"
 
 def test_start_and_stop_fast_logs_history(page):
@@ -380,9 +380,9 @@ def test_hunger_quiz_result_saved_and_plan_suggested(page):
     answer_quiz(page, [1, 1, 1, 0, 1, 3])  # mostly "gut"
     assert page.locator("#hqRes").is_visible()
     assert page.locator("#hqName").inner_text() == "تجوع بسرعة بعد الأكل"
-    assert "١٣:١١" in page.locator("#hqPlan").inner_text()
+    assert "١٢:١٢" in page.locator("#hqPlan").inner_text()
     page.click("#hqUse")
-    assert page.locator("#plans button.on").get_attribute("data-p") == "13"
+    assert page.locator("#plans button.on").get_attribute("data-p") == "12"
     assert page.locator("#hqUse").is_disabled()
     page.reload()
     assert page.locator("#hqRes").is_visible()
@@ -942,7 +942,7 @@ def test_edit_on_one_device_replaces_old_entry_on_the_other():
 # ---------------- v0.13: plans, window line, week strip, quiz, badges, recipes ----------------
 def test_new_plans_14_and_21(page):
     ids = page.locator("#plans button").evaluate_all("els=>els.map(e=>e.dataset.p)")
-    assert ids == ["13", "14", "16", "18", "20", "21", "23"]
+    assert ids == ["12", "13", "14", "16", "18", "20", "21", "23"]
     page.click("#plans button[data-p='21']")
     assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).plan") == "21"
     assert "٢١ ساعة صيام" in page.locator("#win").inner_text()
@@ -985,7 +985,7 @@ def test_quiz_beginner_gets_gentle_plan_and_keep_does_not_change_plan(page):
     page.click("#quizGo")
     for v in ["health", "none", "early", "am", "high", "adult", "none"]:
         page.click(f"#qOpts button[data-v={v}]")
-    assert "١٣:١١" in page.locator("#qTitle").inner_text()
+    assert "١٢:١٢" in page.locator("#qTitle").inner_text()
     page.click("#qKeep")
     assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).plan") == "16"
 
@@ -1061,7 +1061,7 @@ def test_meal_plan_week_and_low_carb_toggle(page):
 def test_nutrition_guide_shows_health_warning(page):
     open_recipes(page)
     page.click("#rcats button[data-c=guide]")
-    assert page.locator(".gd").count() == 7
+    assert page.locator(".gd").count() == 11
     assert "استشر" in page.locator("#rcards").inner_text()
 
 
@@ -1161,3 +1161,68 @@ def test_add_rejects_day_outside_fast_and_overlap(page):
     page.click("#eForm .save")
     assert "بين تاريخ" in page.locator("#eErr").inner_text()
     assert len(_hist(page)) == 1
+
+# ---------------- v0.16: calculator and safety rules ----------------
+def _calc(page, sex="m", age="30", h="175", w="80", act="1.55", goal="loss", med=False):
+    page.click(".tabs button[data-v=weight]")
+    page.select_option("#cSex", sex); page.fill("#cAge", age); page.fill("#cH", h); page.fill("#cW", w)
+    page.select_option("#cAct", act); page.select_option("#cGoal", goal)
+    if med: page.check("#cMed")
+    page.click("#calc button")
+
+def test_calc_uses_mifflin_and_15_percent_deficit(page):
+    _calc(page)  # BMR 1748.75, TDEE 2710.6, -15% = 2304
+    assert page.locator("#cKcal").inner_text() == "٢٣٠٠"
+    assert page.locator("#cP").inner_text() == "١٢٨ غ"
+    page.reload(); settle(page); page.click(".tabs button[data-v=weight]")
+    assert page.locator("#cKcal").inner_text() == "٢٣٠٠"
+
+def test_calc_never_goes_below_floor(page):
+    _calc(page, sex="f", age="50", h="150", w="50", act="1.2")
+    k = page.evaluate("s=>JSON.parse(localStorage.getItem('siyami-v1')).body", None)
+    assert k["w"] == 50
+    assert page.locator("#cKcal").inner_text() == "١٢٠٠"
+
+@pytest.mark.parametrize("kw", [{"age": "16"}, {"med": True}])
+def test_calc_refuses_minors_and_health_conditions(page, kw):
+    _calc(page, **kw)
+    assert page.locator("#cKcal").count() == 0 and page.locator("#cOut .qwarn").count() == 1
+    assert page.evaluate("(JSON.parse(localStorage.getItem('siyami-v1')||'{}')).body || null") is None
+
+def test_flagged_user_gets_warning_and_no_numbers(page):
+    set_state(page, "s.quiz={at:1,flag:true}")
+    expect(page.locator("#safeNote")).to_be_visible()
+    page.click(".tabs button[data-v=weight]")
+    expect(page.locator("#calc")).to_be_hidden()
+    open_recipes(page); page.click("#rcats button[data-c=plan]")
+    assert page.locator(".mpday").count() == 0 and page.locator("#rcards .qwarn").count() == 1
+
+def test_long_plan_shows_caution(page):
+    page.click("#plans button[data-p='23']")
+    assert "دوخة" in page.locator("#planNote").inner_text()
+
+def test_meal_plan_days_reach_the_target(page):
+    ar2 = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+    import re
+    open_recipes(page); page.click("#rcats button[data-c=plan]")
+    for mode in ["n", "l"]:
+        page.click(f"[data-mp={mode}]")
+        for t in page.locator(".mpday small").all_inner_texts():
+            kcal = int(re.findall(r"\d+", t.translate(ar2))[0])
+            assert 1500 <= kcal <= 1660, t
+    _calc(page, w="95", act="1.725", goal="gain")
+    open_recipes(page); page.click("#rcats button[data-c=plan]")
+    kcal = [int(re.findall(r"\d+", t.translate(ar2))[0]) for t in page.locator(".mpday small").all_inner_texts()]
+    assert min(kcal) > 2500, kcal
+
+def test_calc_health_tick_removes_saved_numbers(page):
+    _calc(page)
+    page.check("#cMed"); page.click("#calc button")
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).body") is None
+    assert page.locator("#cKcal").count() == 0
+
+def test_weight_weekly_average_and_fast_loss_warning(page):
+    set_state(page, "const n=Date.now(),D=864e5;s.weights=[{t:n-D,v:78},{t:n-2*D,v:79},{t:n-9*D,v:81},{t:n-10*D,v:81}]")
+    page.click(".tabs button[data-v=weight]")
+    t = page.locator("#wavg").inner_text()
+    assert "٧٨٫٥" in t and "٨١٫٠" in t and "أسرع" in t

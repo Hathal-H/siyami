@@ -2,7 +2,7 @@
 
 - **App:** صيامي (Siyami), intermittent-fasting tracker, inspired by FitFast
 - **Stack:** single-file HTML/CSS/JS, no build, no backend; Arabic RTL; fonts Tajawal + IBM Plex Sans Arabic
-- **Version studied:** v0.15.0 — 2026-12-27
+- **Version studied:** v0.16.0 — 2026-12-27
 
 ## Structure
 - `index.html` — whole app (4 views: timer, log, recipes, weight)
@@ -55,7 +55,7 @@
 - v0.2.1: palette changed to 'ليل وتمر' (indigo #3B4A7A fasting, date #C98B4B eating/success, sand #F4EEE6 cards), light+dark
 - v0.2.0: Recipes tab (search, category filter, favourites, detail view)
 
-## Tests (last run 2026-12-27): 127/127 passed
+## Tests (last run 2026-12-27): 136/136 passed
 
 - v0.9.0: weekly challenge (derived from hist/waterLog/weights, no new state, so nothing to sync; week starts Saturday; 5 challenges rotate by week index = weeks since epoch % 5), month calendar view (mOff offset, max 24 months back), share card drawn on a 1080x1350 canvas (navigator.share with file when canShare, else PNG download). Tests (70 total) fix time with page.clock.set_fixed_time and mirror the week-index formula in Python.
 - v0.10.0: palettes. Tokens per palette (sun, onsun, sunD, eat, bg, ink, mute, card, line, sel, hero, onhero, hchip, shadow) in 4 palettes x light/dark, selected by html[data-pal] (sunset = no attribute). S.palette synced like other scalars; new user default 'dijla', stored state without palette = 'sunset' (early inline script + load code + cleanImport agree). Header mark glyph, theme-color meta and share-card gradient follow the palette. Contrast of every pair was checked (>=4.5 text, >=3 ring; sunset ring 2.5 kept as the original identity) and is tested for all 8 combos. Home-screen icon is fixed (iOS can't switch it): Dijla clock+wave, PNGs full-bleed. Text colours on --sun backgrounds must use var(--onsun), never a hard-coded ink.
@@ -64,3 +64,4 @@
 - v0.13.0: PLANS now 13,14,16,18,20,21,23. `#win` line under the ring (fast window / eating window from S.start+plan, or plan hours when idle). Week strip (`#wkStrip`, `#wkInfo`, renderStrip/showDay, Saturday start, derived from hist). Quiz: `S.quiz` = null | {skip:true} | {at,flag:true} (health/age warning, NO plan suggested) | {plan,at,flag:false}; QS (7 questions) + quizPlan() (experience caps the level: none<=14, some<=16, regular<=20; age 60+ capped at 14; u18/pregnant/chronic-or-meds/eating-disorder history => warning only); quiz dialog `#qDlg` lives OUTSIDE the views (dialogs inside #v-log are invisible on other tabs); cleanImport validates S.quiz. Long challenges (`#lchal`: 7-day streak, 20 of last 30 days) and 12 badges (`#badges`) are all derived from hist/weights, so no new sync state. Recipes 20->60 (+ pseudo categories: low <=300 kcal, prot >=20 g, plan = 7-day meal plan MEALP n/l, guide = GUIDE sections). Do NOT reuse class .chnum for new UI (tests locate it unscoped).
 - v0.14.0: stage markers on the ring (renderMarks, #marks buttons absolutely placed at angle h/plan hours, only stages with h < plan hours; #stgTip explanation). `.ring>svg` must stay a child selector, otherwise the marker icons get rotated -90deg.
 - v0.15.0: a fast counts for dayOf(x) = x.d || end date; ALWAYS use dayOf/dayTs for day/week/month grouping (history title used start date before, which looked like fasts jumping a day). x.d is set only when the user picks a day other than the end date (must be within start..end). #addFast adds a missed fast (editIdx=-1, overlap rejected). Water is ml in S.wml (+S.wgoal, S.cup, S.bot); old S.waterLog cups = 250 ml fallback via mlOf().
+- v0.16.0: rules follow the user's skill fitness-nutrition-coach. calcNeeds(S.body): Mifflin-St Jeor, loss -15% (floor max(BMR,1500 m/1200 f)), gain +8%, protein 1.6 g/kg (BMI>=30 uses weight at BMI 25), fat 28%, fibre 14 g/1000 kcal. No numbers for under 18, health conditions or flagged quiz (also removes saved S.body and hides meal plan). Meal plan adds SIDES to reach the target. Weekly weight average (#wavg) warns above 1% loss/week. Keep these limits in any future nutrition feature.
