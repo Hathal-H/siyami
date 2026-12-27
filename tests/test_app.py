@@ -15,6 +15,35 @@ _srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Quie
 threading.Thread(target=_srv.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{_srv.server_address[1]}/index.html"
 
+def auto_nav(pg):
+    """Before touching a control, go where a user would: leave the open window, or tap the tile that holds it."""
+    def nav(sel):
+        loc = pg.locator(sel)
+        if loc.count() == 0:
+            return
+        target = loc.first.evaluate("e => { const w = e.closest('.pane'); if (w) return w.id.slice(2);"
+                                    " return e.closest('.dlg, .alring, .toast, .updbar') ? '-' : '' }")
+        if target == "-":
+            return
+        current = pg.evaluate("(document.querySelector('.pane:not([hidden])') || {}).id || ''")[2:]
+        if target == current:
+            return
+        if current:
+            raw["click"](f"#w-{current} .pback")
+        if target:
+            view = loc.first.evaluate("e => e.closest('.view').id.slice(2)")
+            if not pg.locator(f"#v-{view}").is_visible():
+                raw["click"](f".tabs button[data-v={view}]")
+            raw["click"](f".tiles button[data-pane={target}]")
+    raw = {n: getattr(pg, n) for n in ("click", "fill", "select_option", "check", "uncheck")}
+    pg.show = nav
+    for name, fn in raw.items():
+        def wrapped(sel, *a, _fn=fn, **k):
+            nav(sel)
+            return _fn(sel, *a, **k)
+        setattr(pg, name, wrapped)
+    return pg
+
 def settle(pg):
     """Wait for web fonts so buttons stop shifting before the test taps them."""
     pg.evaluate("document.fonts.ready.then(() => 1)")
@@ -35,7 +64,7 @@ def page():
         # a brand-new visitor sees the welcome journey; close it so each test starts on the timer
         pg.click("#qClose")
         pg.errs = errs
-        yield pg
+        yield auto_nav(pg)
         b.close()
 
 def test_loads_without_errors(page):
@@ -165,6 +194,7 @@ def test_edit_start_rejects_future_and_too_old(page):
 def test_iftar_suggestions_when_goal_reached(page):
     assert page.locator("#iftar").is_hidden()
     set_state(page, "s.plan='16';s.start=Date.now()-17*3600e3")
+    page.show("#iftar")
     assert page.locator("#iftar").is_visible()
     assert page.locator("#iftarCards .rcard").count() == 3
     page.locator("#iftarCards .rcard").first.click()
@@ -173,6 +203,7 @@ def test_iftar_suggestions_when_goal_reached(page):
 
 def test_iftar_shows_after_ending_then_hides_when_old(page):
     set_state(page, "s.start=null;s.hist=[{s:Date.now()-17*3600e3,e:Date.now()-3600e3,g:16,h:16}]")
+    page.show("#iftar")
     assert page.locator("#iftar").is_visible()
     set_state(page, "s.hist=[{s:Date.now()-30*3600e3,e:Date.now()-5*3600e3,g:16,h:25}]")
     assert page.locator("#iftar").is_hidden()
@@ -214,6 +245,7 @@ def test_daily_calendar_file(page):
 def test_stages_follow_elapsed_time(page):
     assert page.locator("#stages").is_hidden()
     set_state(page, "s.plan='16';s.start=Date.now()-13*3600e3")
+    page.show("#stages")
     assert page.locator("#stages").is_visible()
     assert "حرق الدهون يزيد" in page.locator("#stgList li.now").inner_text()
     assert page.locator("#stgList li.past").count() == 3
@@ -380,6 +412,7 @@ def test_hunger_quiz_back_keeps_answer(page):
 
 def test_hunger_quiz_result_saved_and_plan_suggested(page):
     answer_quiz(page, [1, 1, 1, 0, 1, 3])  # mostly "gut"
+    page.show("#hqRes")
     assert page.locator("#hqRes").is_visible()
     assert page.locator("#hqName").inner_text() == "تجوع بسرعة بعد الأكل"
     assert "١٢:١٢" in page.locator("#hqPlan").inner_text()
@@ -387,6 +420,7 @@ def test_hunger_quiz_result_saved_and_plan_suggested(page):
     assert page.locator("#plans button.on").get_attribute("data-p") == "12"
     assert page.locator("#hqUse").is_disabled()
     page.reload()
+    page.show("#hqRes")
     assert page.locator("#hqRes").is_visible()
     assert page.locator("#hqName").inner_text() == "تجوع بسرعة بعد الأكل"
 
@@ -394,6 +428,7 @@ def test_hunger_quiz_retake(page):
     answer_quiz(page, [2] * 6)
     assert page.locator("#hqName").inner_text() == "تاكل من المشاعر"
     page.click("#hqAgain")
+    page.show("#hqRun")
     assert page.locator("#hqRun").is_visible()
     answer_quiz_rest = [3] * 6
     for k in answer_quiz_rest:
@@ -407,6 +442,7 @@ def test_hunger_result_in_backup(page, tmp_path):
         page.click("#bkExport")
     f = tmp_path / "b.json"; d.value.save_as(f)
     page.evaluate("localStorage.clear();localStorage.setItem('siyami-ob','1')"); page.reload(); settle(page)
+    page.show("#hqStart")
     assert page.locator("#hqStart").is_visible()
     page.click(".tabs button[data-v=log]")
     page.set_input_files("#bkFile", str(f))
@@ -471,6 +507,7 @@ def test_alarm_auto_mode_waits_for_eating_window(page):
     page.wait_for_timeout(1200)
     assert page.locator("#alRing").is_hidden()
     assert "اليوم" in page.locator("#alNext").inner_text() or "باچر" in page.locator("#alNext").inner_text()
+    page.show("#alAutoNote")
     assert page.locator("#alAutoNote").is_visible()
 
 def test_alarm_enabling_late_does_not_ring_straight_away(page):
@@ -528,7 +565,7 @@ def device(p, seed=None):
     pg.add_init_script(FAKE_CLOUD % (json.dumps(seed) if seed else "null"))
     pg.goto(URL); pg.evaluate("localStorage.removeItem('siyami-v1');localStorage.removeItem('siyami-acct')"); pg.reload(); settle(pg)
     pg.errs = errs; pg._browser = b
-    return pg
+    return auto_nav(pg)
 
 def cloud_db(pg):
     return pg.evaluate("JSON.parse(localStorage.getItem('__fakeDB'))")
@@ -560,6 +597,7 @@ def test_signup_uploads_local_data():
         pg = device(p)
         put_state(pg, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}];s.plan='18'")
         sign(pg, new=True)
+        pg.show("#acInV")
         expect(pg.locator("#acInV")).to_be_visible()
         expect(pg.locator("#acSt")).to_contain_text("متزامن")
         doc = cloud_db(pg)["users"]["u0"]
@@ -599,6 +637,7 @@ def test_deletion_is_not_brought_back_by_other_device():
         sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
         b = device(p, cloud_db(a)); sign(b); expect(b.locator("#acSt")).to_contain_text("متزامن")
         assert b.locator("#hist li:not(.empty)").count() == 2
+        a.show("#hist .del")
         a.locator("#hist .del").first.click()            # delete on phone A
         a.wait_for_timeout(1600)                         # debounced upload
         assert len(cloud_db(a)["users"]["u0"]["state"]["hist"]) == 1
@@ -638,9 +677,11 @@ def test_session_survives_reload_and_signout_keeps_data():
         put_state(a, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}]")
         sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
         a.reload(); settle(a); a.click(".tabs button[data-v=log]")
+        a.show("#acInV")
         expect(a.locator("#acInV")).to_be_visible()
         assert "a@test.iq" in a.locator("#acWho").inner_text()
         a.click("#acOutB")
+        a.show("#acOut")
         expect(a.locator("#acOut")).to_be_visible()
         assert a.locator("#hist li:not(.empty)").count() == 1
         a._browser.close()
@@ -895,6 +936,7 @@ def test_edit_history_start_moves_tombstone_and_resorts(page):
     set_state(page, f"s.hist=[{{s:{H%20},e:{H%4},g:16,h:16}},{{s:{H%60},e:{H%44},g:16,h:16}}]")
     old = _hist(page)[1]["s"]
     page.click(".tabs button[data-v=log]")
+    page.show("#hist .edt")
     page.locator("#hist .edt").nth(1).click()
     new_start = _dt.datetime.now() - _dt.timedelta(hours=5*24)
     page.fill("#eS", _loc(new_start)); page.fill("#eE", _loc(new_start + _dt.timedelta(hours=18)))
@@ -1342,7 +1384,7 @@ def test_readded_fast_survives_sync_after_delete():
         pg._browser.close()
 
 def test_second_open_copy_does_not_overwrite_new_fast(page):
-    other = page.context.new_page()
+    other = auto_nav(page.context.new_page())
     other.goto(URL); settle(other)
     if other.locator("#qDlg").is_visible():
         other.click("#qClose")
@@ -1364,3 +1406,39 @@ def test_readded_fast_survives_another_phone_that_saw_the_delete():
         assert pg.locator("#hist li:not(.empty)").count() == 1
         assert pg.errs == []
         pg._browser.close()
+
+
+# ---------------- v0.18: tiles and full-screen windows ----------------
+def test_tiles_open_windows_and_back_button_closes(page):
+    expect(page.locator("#w-water")).to_be_hidden()
+    page.locator("#tTimer button[data-pane=water]").click()
+    expect(page.locator("#w-water")).to_be_visible()
+    page.locator("#w-water .pback").click()
+    expect(page.locator("#w-water")).to_be_hidden()
+    page.locator("#tTimer button[data-pane=plan]").click()
+    page.go_back()                                   # the phone's own back button
+    expect(page.locator("#w-plan")).to_be_hidden()
+    assert page.locator("#go").is_visible()
+    page.locator("#tTimer button[data-pane=rem]").click()
+    page.keyboard.press("Escape")
+    expect(page.locator("#w-rem")).to_be_hidden()
+    assert page.errs == []
+
+def test_every_tile_has_a_window_and_live_summary(page):
+    ids = page.eval_on_selector_all(".tiles button", "l => l.map(b => b.dataset.pane)")
+    assert len(ids) == 16
+    for i in ids:
+        assert page.locator("#w-" + i).count() == 1
+    page.click("#cupPlus")
+    page.click(".tabs button[data-v=timer]")
+    expect(page.locator("#tTimer button[data-pane=water] small")).to_contain_text("٠٫٢")
+
+@pytest.mark.parametrize("w,h", [(414, 622), (414, 736), (360, 640), (390, 844)])
+def test_timer_home_fits_one_screen(page, w, h):
+    page.set_viewport_size({"width": w, "height": h})
+    for fasting in (False, True):
+        if fasting:
+            page.click("#go"); page.wait_for_timeout(2500)
+        nav = page.locator("nav.tabs").bounding_box()["y"]
+        box = page.locator("#tTimer").bounding_box()
+        assert box["y"] + box["height"] <= nav, (fasting, box, nav)

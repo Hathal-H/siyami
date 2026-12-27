@@ -45,6 +45,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+.hero{padding:calc(12px + env(safe-area-inset-top)) 18px 56px}.hero h1{font-size:28px}.hero .brand+p{display:none}.hside{gap:6px}
+#v-timer .dial{padding:12px 14px}#v-timer .wkinfo{display:none}
+#v-timer .ring{width:250px;max-width:100%;width:-webkit-min(250px,34vh);width:min(250px,34vh);min-width:176px;margin-left:auto;margin-right:auto}
+#v-timer .big{font-size:32px}#v-timer .win{margin:4px 0}#v-timer .main{margin-top:8px}
+
+#v-timer .ed2 button{min-height:40px}#v-timer .ed2{margin-top:6px}
+.hero .hside{flex-direction:row-reverse;align-items:center}.hero .hrow{flex-wrap:nowrap}.hero .thm{width:44px;justify-content:center;padding:0;min-height:44px}
+.hero .thm span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.hero .streak{white-space:nowrap}
+#tTimer{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:8px}#tTimer b,#tTimer small{max-width:100%;overflow:hidden;white-space:nowrap}#v-timer .times{display:none}
+@media (max-height:700px){#v-timer .ring{width:196px;min-width:176px}#v-timer .dial{padding-bottom:8px}.hrow .thm{min-height:36px}.streak{padding:2px 12px}#v-timer .wkstrip button{min-height:42px;padding:2px 0}#v-timer .wkstrip button b{font-size:14px}}
+.wrap{padding-bottom:84px}
+</style>
 </head>
 <body>
 <style>
@@ -64,6 +77,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 <main class="wrap">
 <style>
 .view{display:none}.view.on{display:block}
+.pane{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.phead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 18px 8px}
+.phead h2{margin:0;font-size:20px}
+.pbody{max-width:520px;margin:0 auto;padding:6px 18px calc(30px + env(safe-area-inset-bottom))}
+.pbody>.qcard:first-child{margin-top:6px}.pbody h3.ph{font-family:Tajawal,sans-serif;font-size:17px;margin:14px 0 6px}
+body.locked{overflow:hidden}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.tiles button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;text-align:start;background:var(--card);color:var(--ink);padding:8px 12px;min-height:58px;border-radius:16px;line-height:1.4}
+.tiles b{font-size:15px}.tiles small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#tTimer{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#tTimer button{align-items:center;text-align:center;padding:6px 2px}#tTimer b{font-size:13px}
 .dial{background:var(--bg);border-radius:28px;margin-top:-50px;padding:18px;box-shadow:0 10px 30px var(--shadow)}
 .ring{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:0 auto}
 .ring>svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -263,17 +287,18 @@ h2{font-size:22px;margin:26px 0 10px}
    <p class="err" id="startErr" role="alert"></p>
   </form>
  </div>
- <div class="stages" id="stages" hidden>
-  <h2>مراحل الصيام</h2>
-  <ol class="stg" id="stgList"></ol>
-  <p class="hint">معلومات عامة تقريبية، تختلف من شخص لشخص، ومو نصيحة طبية.</p>
+ <div class="tiles" id="tTimer"></div>
+<div class="pane" id="w-plan" hidden role="dialog" aria-modal="true" aria-label="خطتك">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>خطتك</h2></div>
+ <div class="pbody">
+ <div class="qcard" id="quizCard"></div>
+ <div class="plans" id="plans"></div>
+ <p class="hint" id="planNote"></p>
  </div>
- <div id="iftar" hidden>
-  <h2>اقتراحات للفطور</h2>
-  <p class="hint">ابدأ بشي خفيف، وبعدين الوجبة الرئيسية.</p>
-  <div class="rcards" id="iftarCards"></div>
- </div>
- <h2>الماي اليوم</h2>
+</div>
+<div class="pane" id="w-water" hidden role="dialog" aria-modal="true" aria-label="الماي اليوم">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>الماي اليوم</h2></div>
+ <div class="pbody">
  <div class="water">
   <div class="wtop"><div><span class="big num" id="wN">٠</span><span class="wof" id="wOf">من ٢ لتر</span></div></div>
   <div class="wbar" id="wBar" role="progressbar" aria-label="الماي اليوم" aria-valuemin="0"><i></i></div>
@@ -281,7 +306,36 @@ h2{font-size:22px;margin:26px 0 10px}
   <div class="wrow"><button class="ghost sq" id="botMinus" type="button" aria-label="شيل بطل">−</button><div class="wc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4v3l2 4v12H8V9l2-4zM8 13h8"/></svg><label for="botSize">بطل</label><select id="botSize"><option value="330">٣٣٠ مل</option><option value="500">٥٠٠ مل</option><option value="600">٦٠٠ مل</option><option value="750">٧٥٠ مل</option><option value="1000">١ لتر</option><option value="1500">١٫٥ لتر</option></select></div><button class="save sq" id="botPlus" type="button" aria-label="ضيف بطل">+</button></div>
   <div class="srow"><label for="wGoal" class="dl">هدفك اليومي</label><select id="wGoal"><option value="1000">١ لتر</option><option value="1500">١٫٥ لتر</option><option value="2000">٢ لتر</option><option value="2500">٢٫٥ لتر</option><option value="3000">٣ لتر</option><option value="3500">٣٫٥ لتر</option><option value="4000">٤ لتر</option></select></div>
  </div>
- <h2>نمط جوعك</h2>
+ </div>
+</div>
+<div class="pane" id="w-rem" hidden role="dialog" aria-modal="true" aria-label="التذكيرات">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>التذكيرات</h2></div>
+ <div class="pbody">
+ <div class="rem">
+  <label class="tg"><input type="checkbox" id="nEnd"><span>نبّهني لمن يخلص الصيام</span></label>
+  <label class="tg"><input type="checkbox" id="nPre"><span>ونبّهني قبلها بنص ساعة</span></label>
+  <p class="hint" id="nStatus"></p>
+  <button class="ghost wide" id="icsFast">ضيف موعد الفطور للتقويم</button>
+  <div class="alarm">
+   <label class="tg"><input type="checkbox" id="alOn"><span>منبّه بداية الصيام</span></label>
+   <div id="alBody">
+    <div class="seg" role="radiogroup" aria-label="وقت المنبّه">
+     <label><input type="radio" name="alMode" value="fixed"><span>وقت ثابت</span></label>
+     <label><input type="radio" name="alMode" value="auto"><span>حسب خطتي</span></label>
+    </div>
+    <div class="srow" id="alFixed"><label for="dailyT" class="dl">كل يوم الساعة</label><input type="time" id="dailyT" value="20:00"></div>
+    <p class="hint" id="alAutoNote"></p>
+    <p class="alnext" id="alNext"></p>
+    <div class="srow"><button class="ghost" id="alTest" type="button">جرّب الصوت</button><button class="ghost" id="icsDaily" type="button">ضيفه للتقويم</button></div>
+   </div>
+  </div>
+  <p class="hint">التنبيهات والمنبّه يرنّون لمن يكون التطبيق مفتوح أو بالخلفية. التقويم يرن حتى لو التطبيق مسدود.</p>
+ </div>
+ </div>
+</div>
+<div class="pane" id="w-hunger" hidden role="dialog" aria-modal="true" aria-label="نمط جوعك">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>نمط جوعك</h2></div>
+ <div class="pbody">
  <div class="hq" id="hq">
   <div id="hqStart">
    <p style="margin:0 0 10px">٦ أسئلة سريعة تعرّفك شلون تجوع، وتقترحلك خطة تناسبك.</p>
@@ -307,31 +361,26 @@ h2{font-size:22px;margin:26px 0 10px}
   </div>
   <p class="hint">معلومات عامة مبنية على تقسيم Mayo Clinic لأنماط السمنة، مو تشخيص ولا نصيحة طبية.</p>
  </div>
- <div class="qcard" id="quizCard"></div>
- <h2>اختر خطتك</h2>
- <div class="plans" id="plans"></div>
- <p class="hint" id="planNote"></p>
- <h2>التذكيرات</h2>
- <div class="rem">
-  <label class="tg"><input type="checkbox" id="nEnd"><span>نبّهني لمن يخلص الصيام</span></label>
-  <label class="tg"><input type="checkbox" id="nPre"><span>ونبّهني قبلها بنص ساعة</span></label>
-  <p class="hint" id="nStatus"></p>
-  <button class="ghost wide" id="icsFast">ضيف موعد الفطور للتقويم</button>
-  <div class="alarm">
-   <label class="tg"><input type="checkbox" id="alOn"><span>منبّه بداية الصيام</span></label>
-   <div id="alBody">
-    <div class="seg" role="radiogroup" aria-label="وقت المنبّه">
-     <label><input type="radio" name="alMode" value="fixed"><span>وقت ثابت</span></label>
-     <label><input type="radio" name="alMode" value="auto"><span>حسب خطتي</span></label>
-    </div>
-    <div class="srow" id="alFixed"><label for="dailyT" class="dl">كل يوم الساعة</label><input type="time" id="dailyT" value="20:00"></div>
-    <p class="hint" id="alAutoNote"></p>
-    <p class="alnext" id="alNext"></p>
-    <div class="srow"><button class="ghost" id="alTest" type="button">جرّب الصوت</button><button class="ghost" id="icsDaily" type="button">ضيفه للتقويم</button></div>
-   </div>
-  </div>
-  <p class="hint">التنبيهات والمنبّه يرنّون لمن يكون التطبيق مفتوح أو بالخلفية. التقويم يرن حتى لو التطبيق مسدود.</p>
  </div>
+</div>
+<div class="pane" id="w-stages" hidden role="dialog" aria-modal="true" aria-label="مراحل الصيام">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>مراحل الصيام</h2></div>
+ <div class="pbody">
+ <div class="stages" id="stages" hidden>
+  <ol class="stg" id="stgList"></ol>
+  <p class="hint">معلومات عامة تقريبية، تختلف من شخص لشخص، ومو نصيحة طبية.</p>
+ </div>
+ </div>
+</div>
+<div class="pane" id="w-iftar" hidden role="dialog" aria-modal="true" aria-label="اقتراحات للفطور">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>اقتراحات للفطور</h2></div>
+ <div class="pbody">
+ <div id="iftar" hidden>
+  <p class="hint">ابدأ بشي خفيف، وبعدين الوجبة الرئيسية.</p>
+  <div class="rcards" id="iftarCards"></div>
+ </div>
+ </div>
+</div>
 </section>
 
 <style>
@@ -348,27 +397,51 @@ h2{font-size:22px;margin:26px 0 10px}
 <section class="view" id="v-log">
  <div class="stats" id="stats"></div>
  <button class="ghost shareb" id="shareBtn" type="button">شارك إنجازك (صورة)</button>
- <h2>تحدّي الأسبوع</h2>
- <div class="chal" id="chal"></div>
- <h2>التحديات الطويلة</h2>
- <div class="lchal" id="lchal"></div>
- <h2>شاراتك</h2>
- <ul class="badges" id="badges"></ul>
- <h2>هذا الأسبوع</h2>
- <div class="week">
-  <div class="wsumm" id="wkSum"></div>
-  <div class="bars" id="wkBars"></div>
+ <div class="tiles" id="tLog"></div>
+<div class="pane" id="w-hist" hidden role="dialog" aria-modal="true" aria-label="سجل الصيام">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>سجل الصيام</h2></div>
+ <div class="pbody">
+ <button class="ghost addf" id="addFast" type="button">+ أضف صيام فائت</button>
+ <ul class="list" id="hist"></ul>
  </div>
- <h2>الشهر</h2>
+</div>
+<div class="pane" id="w-month" hidden role="dialog" aria-modal="true" aria-label="الشهر">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>الشهر</h2></div>
+ <div class="pbody">
  <div class="month">
   <div class="mnav"><button id="mPrev" type="button" aria-label="الشهر السابق">›</button><b id="mTitle"></b><button id="mNext" type="button" aria-label="الشهر التالي">‹</button></div>
   <div class="msum" id="mSum"></div>
   <div class="mgrid" id="mGrid"></div>
  </div>
- <h2>سجل الصيام</h2>
- <button class="ghost addf" id="addFast" type="button">+ أضف صيام فائت</button>
- <ul class="list" id="hist"></ul>
- <h2>حسابك</h2>
+ </div>
+</div>
+<div class="pane" id="w-week" hidden role="dialog" aria-modal="true" aria-label="هذا الأسبوع">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>هذا الأسبوع</h2></div>
+ <div class="pbody">
+ <div class="week">
+  <div class="wsumm" id="wkSum"></div>
+  <div class="bars" id="wkBars"></div>
+ </div>
+ </div>
+</div>
+<div class="pane" id="w-chal" hidden role="dialog" aria-modal="true" aria-label="التحديات">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>التحديات</h2></div>
+ <div class="pbody">
+ <h3 class="ph">تحدّي الأسبوع</h3>
+ <div class="chal" id="chal"></div>
+ <h3 class="ph">التحديات الطويلة</h3>
+ <div class="lchal" id="lchal"></div>
+ </div>
+</div>
+<div class="pane" id="w-badges" hidden role="dialog" aria-modal="true" aria-label="شاراتك">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>شاراتك</h2></div>
+ <div class="pbody">
+ <ul class="badges" id="badges"></ul>
+ </div>
+</div>
+<div class="pane" id="w-acct" hidden role="dialog" aria-modal="true" aria-label="حسابك">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>حسابك</h2></div>
+ <div class="pbody">
  <div class="acct" id="acct">
   <div id="acOut">
    <p class="hint" style="margin:0 0 8px">سجّل حتى تنحفظ بياناتك بالسحابة وتلگاها بأي جهاز. التطبيق يشتغل عادي بدون حساب.</p>
@@ -389,7 +462,11 @@ h2{font-size:22px;margin:26px 0 10px}
    <p class="hint">إذا طلعت من الحساب، بياناتك تبقى على هذا الجهاز.</p>
   </div>
  </div>
- <h2>نسخة احتياطية</h2>
+ </div>
+</div>
+<div class="pane" id="w-backup" hidden role="dialog" aria-modal="true" aria-label="نسخة احتياطية">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>نسخة احتياطية</h2></div>
+ <div class="pbody">
  <div class="rem">
   <p class="hint" style="margin:0">بياناتك محفوظة بس بهذا المتصفح. صدّرها لملف واحتفظ بيه، وإذا بدّلت الموبايل استوردها.</p>
   <button class="ghost wide" id="bkExport">صدّر بياناتي لملف</button>
@@ -397,11 +474,17 @@ h2{font-size:22px;margin:26px 0 10px}
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="err" id="bkErr" role="alert"></p>
  </div>
- <h2>عن التطبيق</h2>
+ </div>
+</div>
+<div class="pane" id="w-about" hidden role="dialog" aria-modal="true" aria-label="عن التطبيق">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>عن التطبيق</h2></div>
+ <div class="pbody">
  <div class="rem">
   <p class="hint" style="margin:0">الإصدار <b class="num" id="verNo"></b> · <span id="verSt">تتحقق من التحديثات لمن تفتح التطبيق</span></p>
   <button class="ghost wide" id="verChk" type="button">تحقق من التحديث</button>
  </div>
+ </div>
+</div>
  <div class="dlg" id="eDlg" hidden>
   <form class="dbox" id="eForm" role="dialog" aria-modal="true" aria-labelledby="eTitle" novalidate>
    <h3 id="eTitle">تعديل الصيام</h3>
@@ -436,8 +519,16 @@ h2{font-size:22px;margin:26px 0 10px}
  <div class="wsum" id="wsum"></div>
  <p class="twline" id="twLine" hidden></p>
  <p class="note" id="wavg"></p>
+ <div class="tiles" id="tWeight"></div>
+<div class="pane" id="w-wlist" hidden role="dialog" aria-modal="true" aria-label="سجل الأوزان">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>سجل الأوزان</h2></div>
+ <div class="pbody">
  <ul class="list" id="wlist"></ul>
- <h2>حاسبة السعرات والماكروز</h2>
+ </div>
+</div>
+<div class="pane" id="w-calc" hidden role="dialog" aria-modal="true" aria-label="حاسبة السعرات">
+ <div class="phead"><button class="ghost pback" type="button">رجوع</button><h2>حاسبة السعرات</h2></div>
+ <div class="pbody">
  <form class="calc" id="calc" novalidate>
   <label>الجنس<select id="cSex"><option value="m">رجل</option><option value="f">امرأة</option></select></label>
   <label>العمر<input id="cAge" type="number" inputmode="numeric" min="10" max="100"></label>
@@ -449,6 +540,8 @@ h2{font-size:22px;margin:26px 0 10px}
   <button class="save wide">احسب</button>
  </form>
  <div id="cOut" role="status"></div>
+ </div>
+</div>
 </section>
 
 <style>
@@ -492,7 +585,7 @@ h2{font-size:22px;margin:26px 0 10px}
 .tabs{position:fixed;bottom:0;inset-inline:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 .tabs button{flex:1;max-width:170px;background:none;color:var(--mute);font-weight:600}
 .tabs button.on{background:var(--card);color:var(--ink)}
-.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast{position:fixed;z-index:40;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
 <nav class="tabs"><button class="on" data-v="timer">المؤقت</button><button data-v="log">السجل</button><button data-v="recipes">الوصفات</button><button data-v="weight">الوزن</button></nav>
@@ -1436,8 +1529,52 @@ $('eForm').addEventListener('submit',e=>{e.preventDefault();
  if(d===todayKey(new Date(en)))delete t.d;else t.d=d;
  S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast(adding?'انضاف الصيام':'تعدّل الصيام')});
 
+/* ---- v0.18: home tiles that open full-screen windows ---- */
+const TILES={tTimer:['plan','water','stages','iftar','hunger','rem'],tLog:['hist','month','week','chal','badges','acct','backup','about'],tWeight:['wlist','calc']};
+const TNAME={plan:'خطتك',water:'الماي',stages:'المراحل',iftar:'الفطور',hunger:'جوعك',rem:'التذكير',hist:'سجل الصيام',month:'الشهر',week:'هذا الأسبوع',chal:'التحديات',badges:'شاراتك',acct:'حسابك',backup:'النسخة',about:'التطبيق',wlist:'سجل الأوزان',calc:'حاسبة السعرات'};
+function tileInfo(id){
+ const p=plan(),n=weekNo();
+ if(id==='plan')return n>=1&&n<=4?`أسبوع ${ar(n)} · ${ar(p.h)}:${ar(24-p.h)}`:`${ar(p.h)}:${ar(24-p.h)}`;
+ if(id==='water')return `${litres(mlOf(todayKey()))} من ${litres(goalMl())} ل`;
+ if(id==='stages')return 'وين وصلت';
+ if(id==='iftar')return 'اقتراحات';
+ if(id==='hunger')return S.hunger?'نتيجتك':'٦ أسئلة';
+ if(id==='rem')return S.alarm.on||S.notif.end||S.notif.pre?'شغّال':'مطفي';
+ if(id==='hist')return `${ar(S.hist.length)} صيام`;
+ if(id==='month')return 'التقويم';
+ if(id==='week')return 'الساعات';
+ if(id==='chal')return 'الأسبوع والطويلة';
+ if(id==='badges')return `${ar(BADGES.filter(b=>b.f()).length)} من ${ar(BADGES.length)}`;
+ if(id==='acct')return cloudUser?'متزامن ويا حسابك':'تسجيل الدخول';
+ if(id==='backup')return 'صدّر أو استورد';
+ if(id==='about')return 'الإصدار '+ar(APP_VER);
+ if(id==='wlist')return `${ar(S.weights.length)} قراءة`;
+ return 'وماكروز';
+}
+for(const box in TILES)$(box).innerHTML=TILES[box].map(id=>`<button type="button" data-pane="${id}" aria-haspopup="dialog"><b>${TNAME[id]}</b><small></small></button>`).join('');
+function renderTiles(){
+ document.body.classList.toggle('fasting',!!S.start);
+ document.querySelectorAll('.tiles button').forEach(b=>{const id=b.dataset.pane,t=tileInfo(id),x=b.lastChild;if(x.textContent!==t)x.textContent=t;
+  if(id==='stages'||id==='iftar')b.hidden=$(id).hidden});
+}
+let paneId=null,skipPop=0;
+function paneHide(){if(!paneId)return;const id=paneId;paneId=null;$('w-'+id).hidden=true;document.body.classList.remove('locked');const t=document.querySelector(`.tiles button[data-pane=${id}]`);if(t)t.focus({preventScroll:true})}
+function paneOpen(id){
+ paneId=id;const w=$('w-'+id);w.hidden=false;w.scrollTop=0;document.body.classList.add('locked');w.querySelector('.pback').focus({preventScroll:true});
+ /* a history entry, so the phone's own back button closes the window instead of leaving the app */
+ try{history.pushState({pane:id},'')}catch(e){}
+}
+function paneClose(){if(!paneId)return;paneHide();if(history.state&&history.state.pane){skipPop++;history.back()}}
+window.addEventListener('popstate',()=>{if(skipPop){skipPop--;return}
+ if(!$('qDlg').hidden){qClose();if(paneId)try{history.pushState({pane:paneId},'')}catch(e){}return}
+ paneHide()});
+document.addEventListener('click',e=>{const t=e.target.closest('.tiles button');if(t){paneOpen(t.dataset.pane);return}
+ if(e.target.closest('.pback'))paneClose();
+ setTimeout(renderTiles,0)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&paneId&&!document.querySelector('.dlg:not([hidden])'))paneClose()});
+
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.17.0';
+const APP_VER='0.18.0';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){
@@ -1649,7 +1786,8 @@ $('acOutB').addEventListener('click',()=>{if(cloud)cloud.signOut().then(()=>toas
 /* start-up: each part runs on its own, so one failure doesn't blank the whole app */
 const safe=f=>{try{f()}catch(err){setTimeout(()=>{throw err})}};
 [renderQuizCard,renderAcct,renderAlarm,renderHunger,renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,renderCalc,renderSafe,tick].forEach(safe);
-setInterval(()=>safe(tick),1000);
+safe(renderTiles);
+setInterval(()=>{safe(tick);safe(renderTiles)},1000);
 /* a brand-new visitor gets the welcome journey once; closing it keeps the card on the timer tab */
 safe(()=>{if(S.quiz||S.start||S.hist.length||S.weights.length||localStorage.getItem('siyami-ob'))return;localStorage.setItem('siyami-ob','1');qOpen()});
 })();
