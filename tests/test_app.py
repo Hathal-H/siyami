@@ -24,7 +24,7 @@ def settle(pg):
 def page():
     with sync_playwright() as p:
         b = p.chromium.launch()
-        pg = b.new_page(viewport={"width": 390, "height": 844})
+        pg = b.new_context(viewport={"width": 390, "height": 844}).new_page()
         # No web fonts in tests: they arrive late and shift buttons under the test's taps.
         pg.route(lambda url: "fonts.googleapis.com" in url or "fonts.gstatic.com" in url, lambda r: r.abort())
         errs = []
@@ -32,6 +32,8 @@ def page():
         pg.goto(URL)
         pg.evaluate("localStorage.clear()"); pg.reload()
         settle(pg)
+        # a brand-new visitor sees the welcome journey; close it so each test starts on the timer
+        pg.click("#qClose")
         pg.errs = errs
         yield pg
         b.close()
@@ -262,7 +264,7 @@ def test_backup_export_then_import(page, tmp_path):
     with page.expect_download() as d:
         page.click("#bkExport")
     f = tmp_path / "b.json"; d.value.save_as(f)
-    page.evaluate("localStorage.clear()"); page.reload(); page.click(".tabs button[data-v=log]")
+    page.evaluate("localStorage.clear();localStorage.setItem('siyami-ob','1')"); page.reload(); page.click(".tabs button[data-v=log]")
     page.set_input_files("#bkFile", str(f))
     expect(page.locator("#bkDlg")).to_be_visible()
     expect(page.locator("#bkInfo")).to_contain_text("١ صيام")
@@ -404,7 +406,7 @@ def test_hunger_result_in_backup(page, tmp_path):
     with page.expect_download() as d:
         page.click("#bkExport")
     f = tmp_path / "b.json"; d.value.save_as(f)
-    page.evaluate("localStorage.clear()"); page.reload(); settle(page)
+    page.evaluate("localStorage.clear();localStorage.setItem('siyami-ob','1')"); page.reload(); settle(page)
     assert page.locator("#hqStart").is_visible()
     page.click(".tabs button[data-v=log]")
     page.set_input_files("#bkFile", str(f))
@@ -970,45 +972,135 @@ def test_week_strip_marks_goal_days_and_tapping_shows_info(page):
     assert page.locator("#wkStrip button.sel:not(.td)").count() == 1
     assert page.locator("#wkInfo").inner_text() != ""
 
-def test_quiz_recommends_and_applies_plan(page):
-    page.click("#quizGo")
-    for v in ["loss", "some", "mid", "pm", "mid", "adult", "none"]:
-        page.click(f"#qOpts button[data-v={v}]")
-    assert "١٦:٨" in page.locator("#qTitle").inner_text()
+BASE = dict(age="30", health="none", goal="loss", exp="some", sex="m", h="175", w="95", tw="80", act="1",
+            sleep="mid", slh="5", bf="no", ln="12", dn="20", hun="mid", habits=["soda"], water="1", ht="no")
+ORDER = ["age", "health", "goal", "exp", "sex", "h", "w", "tw", "act", "sleep", "slh", "bf", "ln", "dn", "hun", "habits", "water", "ht"]
+NUMS = {"age", "h", "w", "tw"}
+
+def journey(page, open_it=True, **kw):
+    a = dict(BASE, **kw)
+    if open_it:
+        page.click("#quizGo")
+    for k in ORDER:
+        if k == "tw" and (a["goal"] != "loss" or not a["h"] or not a["w"]):
+            continue
+        v = a[k]
+        if v is None:
+            page.click("#qSkip")
+        elif k in NUMS:
+            page.fill("#qNum", v); page.click("#qNext")
+        elif k == "habits":
+            for x in v:
+                page.click(f"#qOpts button[data-v={x}]")
+            page.click("#qNext")
+        else:
+            page.click(f"#qOpts button[data-v='{v}']")
+        if k == "health" and (v != "none" or float(a["age"]) < 18):
+            break
+
+def state(page):
+    return page.evaluate("JSON.parse(localStorage.getItem('siyami-v1'))")
+
+def test_new_visitor_sees_journey_once(page):
+    page.evaluate("localStorage.clear()"); page.reload(); settle(page)
+    expect(page.locator("#qDlg")).to_be_visible()
+    page.click("#qClose"); page.reload(); settle(page)
+    expect(page.locator("#qDlg")).to_be_hidden()
+    assert page.locator("#quizGo").count() == 1
+
+def test_existing_user_does_not_get_journey_popup(page):
+    page.click("#go")
+    page.evaluate("localStorage.removeItem('siyami-ob')"); page.reload(); settle(page)
+    expect(page.locator("#qDlg")).to_be_hidden()
+
+def test_journey_summary_and_apply(page):
+    journey(page)
+    text = page.locator("#qOpts").inner_text()
+    assert page.locator("#qBmi").inner_text() == "٣١"
+    assert page.locator(".qweeks li").count() == 4
+    assert "محطة" in text and "سعرة" in text and "بدّل وحدة" in text and "١٫٥ لتر" in text and "٧ ساعات" in text
+    assert "2027" not in text and "٢٠٢٧" not in text
     page.click("#qApply")
-    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).plan") == "16"
-    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz.plan") == "16"
-    page.reload(); settle(page)
-    assert "نتيجة اختبارك" in page.locator("#quizCard").inner_text()
+    st = state(page)
+    assert st["plan"] == st["journey"]["weeks"][0]
+    assert st["quiz"]["plan"] == st["journey"]["weeks"][3]
+    assert st["tw"] == 80 and st["wgoal"] == 1500 and st["body"]["h"] == 175
+    assert st["weights"][0]["v"] == 95
+    assert "الأسبوع ١" in page.locator("#quizCard").inner_text()
+    page.click(".tabs button[data-v=weight]")
+    assert "باقيلك ١٥" in page.locator("#twLine").inner_text()
 
-def test_quiz_beginner_gets_gentle_plan_and_keep_does_not_change_plan(page):
-    page.click("#quizGo")
-    for v in ["health", "none", "early", "am", "high", "adult", "none"]:
-        page.click(f"#qOpts button[data-v={v}]")
-    assert "١٢:١٢" in page.locator("#qTitle").inner_text()
+def test_journey_keep_leaves_plan_and_water(page):
+    journey(page)
     page.click("#qKeep")
-    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).plan") == "16"
+    st = state(page)
+    assert st["plan"] == "16" and st["journey"] is None and st["wgoal"] == 0
 
-@pytest.mark.parametrize("age,health", [("u18", "none"), ("adult", "preg"), ("adult", "med"), ("adult", "ed")])
-def test_quiz_health_flags_give_warning_and_no_plan(page, age, health):
-    page.click("#quizGo")
-    for v in ["loss", "reg", "mid", "pm", "low", age, health]:
-        page.click(f"#qOpts button[data-v={v}]")
+def test_journey_week_card_offers_next_step(page):
+    journey(page, exp="reg", bf="no")
+    page.click("#qApply")
+    weeks = state(page)["journey"]["weeks"]
+    assert weeks[0] != weeks[2]
+    set_state(page, "s.journey.at=Date.now()-15*864e5")
+    assert "الأسبوع ٣" in page.locator("#quizCard").inner_text()
+    page.click("#quizWeek")
+    assert state(page)["plan"] == weeks[2]
+
+def test_journey_optional_steps_can_be_skipped(page):
+    journey(page, sex=None, h=None, w=None, act=None, sleep=None, slh=None, bf=None, ln=None, dn=None,
+            hun=None, habits=[], water=None, ht="no")
+    assert page.locator(".qweeks li").count() == 4
+    assert page.locator("#qBmi").count() == 0
+    page.click("#qApply")
+    st = state(page)
+    assert st["body"] is None and st["tw"] == 0 and st["weights"] == []
+
+def test_journey_hunger_questions(page):
+    journey(page, ht="yes")
+    for _ in range(6):
+        page.click("#qOpts button[data-v='1']")
+    assert "نوع جوعك" in page.locator("#qOpts").inner_text()
+    page.click("#qApply")
+    assert state(page)["hunger"]["type"] == "gut"
+
+@pytest.mark.parametrize("age,health", [("15", "none"), ("30", "preg"), ("30", "med"), ("30", "ed")])
+def test_journey_health_flags_stop_early(page, age, health):
+    journey(page, age=age, health=health)
     assert page.locator("#qOpts .qwarn").count() == 1
     assert page.locator("#qApply").count() == 0
     page.click("#qOk")
-    st = page.evaluate("JSON.parse(localStorage.getItem('siyami-v1'))")
-    assert st["plan"] == "16" and st["quiz"]["flag"] is True and "plan" not in st["quiz"]
+    st = state(page)
+    assert st["plan"] == "16" and st["quiz"]["flag"] is True and st["body"] is None
+    assert page.locator("#safeNote").is_visible()
+
+def test_journey_underweight_gets_no_plan(page):
+    journey(page, goal="health", w="50")
+    assert page.locator("#qApply").count() == 0
+    assert "أقل من الطبيعي" in page.locator("#qOpts").inner_text()
+
+def test_journey_rejects_unhealthy_target_and_bad_numbers(page):
+    page.click("#quizGo")
+    page.fill("#qNum", "500"); page.click("#qNext")
+    assert page.locator("#qErr").inner_text() != ""
+    page.fill("#qNum", "٣٠"); page.click("#qNext")
+    for v in ["none", "loss", "some", "m"]:
+        page.click(f"#qOpts button[data-v={v}]")
+    for v in ["175", "95"]:
+        page.fill("#qNum", v); page.click("#qNext")
+    page.fill("#qNum", "50"); page.click("#qNext")
+    assert "الوزن الصحي" in page.locator("#qErr").inner_text()
+    page.fill("#qNum", "120"); page.click("#qNext")
+    assert "أقل من وزنك" in page.locator("#qErr").inner_text()
 
 def test_quiz_back_and_close_and_later(page):
     page.click("#quizGo")
-    page.click("#qOpts button[data-v=loss]")
+    page.fill("#qNum", "30"); page.click("#qNext")
     page.click("#qBack")
-    assert "هدفك" in page.locator("#qTitle").inner_text()
+    assert "عمرك" in page.locator("#qTitle").inner_text()
     page.keyboard.press("Escape")
     expect(page.locator("#qDlg")).to_be_hidden()
     page.click("#quizLater")
-    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz") == {"skip": True}
+    assert state(page)["quiz"] == {"skip": True}
     assert page.locator("#quizGo").count() == 1
 
 def test_quiz_import_validation(page, tmp_path):
@@ -1226,3 +1318,49 @@ def test_weight_weekly_average_and_fast_loss_warning(page):
     page.click(".tabs button[data-v=weight]")
     t = page.locator("#wavg").inner_text()
     assert "٧٨٫٥" in t and "٨١٫٠" in t and "أسرع" in t
+
+
+# ---------------- v0.17: a re-added missed fast must survive sync and a second open copy ----------------
+def _add_missed(pg):
+    pg.click(".tabs button[data-v=log]"); pg.click("#addFast"); pg.click("#eForm .save")
+    expect(pg.locator("#eDlg")).to_be_hidden()
+
+def test_readded_fast_survives_sync_after_delete():
+    with sync_playwright() as p:
+        pg = device(p); sign(pg, new=True)
+        expect(pg.locator("#acSt")).to_contain_text("متزامن")
+        _add_missed(pg); pg.wait_for_timeout(1600)
+        pg.click("#hist .del"); pg.wait_for_timeout(1600)
+        _add_missed(pg); pg.wait_for_timeout(1600)
+        pg.click("#acSync"); pg.wait_for_timeout(500)
+        assert pg.locator("#hist li:not(.empty)").count() == 1
+        pg.reload(); settle(pg); pg.wait_for_timeout(500)
+        pg.click(".tabs button[data-v=log]")
+        assert pg.locator("#hist li:not(.empty)").count() == 1
+        assert len(cloud_db(pg)["users"]["u0"]["state"]["hist"]) == 1
+        assert pg.errs == []
+        pg._browser.close()
+
+def test_second_open_copy_does_not_overwrite_new_fast(page):
+    other = page.context.new_page()
+    other.goto(URL); settle(other)
+    if other.locator("#qDlg").is_visible():
+        other.click("#qClose")
+    _add_missed(page)
+    page.wait_for_timeout(200)
+    other.click("#plans button[data-p='18']")   # the stale copy saves something
+    assert len(page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).hist")) == 1
+
+def test_readded_fast_survives_another_phone_that_saw_the_delete():
+    with sync_playwright() as p:
+        pg = device(p); sign(pg, new=True)
+        expect(pg.locator("#acSt")).to_contain_text("متزامن")
+        _add_missed(pg); pg.wait_for_timeout(1600)
+        pg.click("#hist .del"); pg.wait_for_timeout(1600)
+        old = cloud_db(pg)["users"]["u0"]            # what the other phone still holds: the deletion
+        _add_missed(pg); pg.wait_for_timeout(1600)
+        old["updatedAt"] += 10**7                    # that phone saves something later and syncs
+        pg.evaluate("d => window.__fakeRemote('u0', d)", old); pg.wait_for_timeout(1600)
+        assert pg.locator("#hist li:not(.empty)").count() == 1
+        assert pg.errs == []
+        pg._browser.close()
