@@ -1056,7 +1056,7 @@ function cleanImport(d){
  if(['auto','light','dark'].includes(d.theme))o.theme=d.theme;
  o.palette=PALS[d.palette]?d.palette:'sunset';
  if(validBody(d.body)){const b=d.body;o.body={sex:b.sex,age:b.age,h:b.h,w:b.w,act:b.act,goal:b.goal}}
- if(d.quiz&&typeof d.quiz==='object'){if(d.quiz.skip===true)o.quiz={skip:true};else if(num(d.quiz.at)){if(d.quiz.flag===true)o.quiz={at:d.quiz.at,flag:true};else if(PLANS.some(p=>p.id===d.quiz.plan))o.quiz={plan:d.quiz.plan,at:d.quiz.at,flag:false}}}
+ if(d.quiz&&typeof d.quiz==='object'){if(d.quiz.skip===true)o.quiz={skip:true};else if(num(d.quiz.at)){if(d.quiz.flag===true)o.quiz={at:d.quiz.at,flag:true};else if(PLANS.some(p=>p.id===d.quiz.plan)){o.quiz={plan:d.quiz.plan,at:d.quiz.at,flag:false};const a=cleanAnswers(d.quiz.a);if(a)o.quiz.a=a}}}
  if(num(d.tw)&&d.tw>=30&&d.tw<=300)o.tw=d.tw;
  if(d.journey&&num(d.journey.at)&&Array.isArray(d.journey.weeks)&&d.journey.weeks.length===4&&d.journey.weeks.every(w=>PLANS.some(p=>p.id===w)))o.journey={at:d.journey.at,weeks:d.journey.weeks.slice()};
  if(d.alarm&&typeof d.alarm==='object')o.alarm={on:d.alarm.on===true,mode:d.alarm.mode==='auto'?'auto':'fixed',snooze:0};
@@ -1123,6 +1123,19 @@ function renderLong(){
  $('badges').innerHTML=BADGES.map(b=>{const on=b.f();if(on)got++;return `<li class="${on?'on':''}"><span class="bi" aria-hidden="true">${on?'✓':'·'}</span><b>${b.t}</b><small>${on?'حصلت عليها':b.d}</small></li>`}).join('');
 }
 /* ---- v0.17: welcome journey (replaces the v0.13 quiz) ---- */
+/* saved answers from a file or the cloud: keep only known questions with allowed values */
+function cleanAnswers(a){
+ if(!a||typeof a!=='object')return null;
+ const o={};
+ ST.forEach(q=>{const v=a[q.k];if(v===undefined)return;const ok=x=>q.o.some(c=>c[0]===x);
+  if(v===SKIP)o[q.k]=v;
+  else if(q.type==='num'){if(typeof v==='string'&&/^\d{1,3}(\.\d+)?$/.test(v)&&+v>=q.min&&+v<=q.max)o[q.k]=v}
+  else if(q.multi){if(Array.isArray(v))o[q.k]=v.filter(ok)}
+  else if(ok(v))o[q.k]=v});
+ HQ.forEach((x,i)=>{const v=a['hq'+i];if(typeof v==='string'&&x.a[+v]&&String(+v)===v)o['hq'+i]=v});
+ if(!o.age||!o.health||quizPlan(o).flag||(o.ht==='yes'&&HQ.some((x,i)=>o['hq'+i]===undefined)))return null;
+ return o;
+}
 const QLV=['12','14','16','18','20'];
 const SKIP='skip';
 const ST=[
@@ -1149,7 +1162,7 @@ const HABIT={snack:'خلي بكل وجبة بروتين وخضار حتى تشب
 const bmiOf=(w,h)=>w/((h/100)*(h/100));
 const kg=v=>ar(String(+v.toFixed(1))).replace('.','٫');
 const normNum=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.').trim();
-let qa={},qTrail=[],qStep=0,qRes=null;
+let qa={},qTrail=[],qStep=0,qRes=null,qView=false;
 /* steps = the fixed list, plus the six hunger questions when asked for */
 function qSteps(){
  const l=ST.filter(s=>!s.when||s.when(qa));
@@ -1180,12 +1193,14 @@ function renderQuizCard(){
  const q=S.quiz,c=$('quizCard');
  if(!q){c.className='qcard';c.innerHTML='<h3>خلّينا نرتب خطتك</h3><p>أسئلة قصيرة وأطلعلك ملخص وخطة ٤ أسابيع. تگدر تتخطى أغلبها. الأجوبة ما تنباع ولا تنشاف من غيرك.</p><div class="srow"><button class="save" id="quizGo" type="button">ابدأ</button><button class="ghost" id="quizLater" type="button">لاحقاً</button></div>';return}
  c.className='qcard mini';
- const p=q.plan?PLANS.find(x=>x.id===q.plan):null,n=weekNo(),again=`<button class="ghost" id="quizGo" type="button">${p||q.flag?'أعد الأسئلة':'جاوب الأسئلة'}</button>`;
+ const p=q.plan?PLANS.find(x=>x.id===q.plan):null,n=weekNo(),again=(q.a?'<button class="ghost" id="quizSum" type="button">ملخصي</button>':'')+`<button class="ghost" id="quizGo" type="button">${p||q.flag?'أعد الأسئلة':'جاوب الأسئلة'}</button>`;
  if(p&&n>=1&&n<=4){const w=S.journey.weeks[n-1];
   c.innerHTML=`<p>الأسبوع <b class="num">${ar(n)}</b> من ٤ · خطته <b class="num">${planTx(w)}</b></p><div class="srow">${S.plan!==w?`<button class="save" id="quizWeek" type="button" data-p="${w}">طبّقها</button>`:''}${again}</div>`;return}
  c.innerHTML=`<p>${p?(n>4?'خلّصت الأربع أسابيع. خطتك: ':'نتيجة اختبارك: خطة ')+`<b class="num">${planTx(p.id)}</b>`:'خطتك الشخصية'}</p>${again}`;
 }
-function qOpen(){qa={};qStep=0;qRes=null;$('qDlg').hidden=false;qShow()}
+const savedA=()=>S.quiz&&S.quiz.a?JSON.parse(JSON.stringify(S.quiz.a)):null;
+/* view=true shows the saved summary again; otherwise the questions start, pre-filled with the last answers */
+function qOpen(view){qa=savedA()||{};qView=view===true&&!!(S.quiz&&S.quiz.a);qStep=qView?qSteps().length:0;qRes=null;$('qDlg').hidden=false;qShow()}
 function qClose(){$('qDlg').hidden=true}
 function qShow(){
  const steps=qSteps();
@@ -1253,13 +1268,15 @@ function qResult(){
  const hu=qHunger();
  if(hu)out+=card('نوع جوعك',`<p><b>${HT[hu.type].n}</b></p><p>${HT[hu.type].d}</p>`);
  out+='<div class="qwarn">هذي اقتراحات عامة وما هي نصيحة طبية. إذا حسّيت بدوخة أو رجفة أو تعب شديد، افطر.</div>';
+ if(!qView){S.quiz={plan:r.plan,at:Date.now(),flag:false,a:JSON.parse(JSON.stringify(qa))};save();renderQuizCard()}
  $('qTitle').textContent=`خطتك المقترحة: ${planTx(r.plan)}`;
- $('qOpts').innerHTML=out+'<button class="save" id="qApply" type="button">ابدأ بالأسبوع الأول</button><button class="ghost" id="qKeep" type="button">احفظ وأخلي خطتي الحالية</button>';
+ $('qOpts').innerHTML=out+(!qView?'<button class="save" id="qApply" type="button">ابدأ بالأسبوع الأول</button><button class="ghost" id="qKeep" type="button">احفظ وأخلي خطتي الحالية</button>':(S.journey?'':'<button class="save" id="qApply" type="button">ابدأ بالأسبوع الأول</button>')+'<button class="ghost" id="qEdit" type="button">عدّل الأجوبة</button>');
+ $('qBack').hidden=qView;
  $('qDlg').firstElementChild.scrollTop=0;
 }
 function qSave(apply){
  const r=qRes,b=qBody(),w=+val('w'),tw=+val('tw'),hu=qHunger(),now=Date.now();
- S.quiz={plan:r.plan,at:now,flag:false};
+ S.quiz={plan:r.plan,at:now,flag:false,a:JSON.parse(JSON.stringify(qa))};
  if(b)S.body=b;
  S.tw=tw&&w&&tw<w?tw:0;
  if(hu)S.hunger={type:hu.type,scores:hu.scores,at:now};
@@ -1276,6 +1293,7 @@ $('qOpts').addEventListener('submit',e=>{e.preventDefault();
  qGo(q.k,String(v))});
 $('qOpts').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.type==='submit')return;
+ if(b.id==='qEdit'){qView=false;qStep=0;qShow();return}
  if(b.id==='qOk'){S.quiz={at:Date.now(),flag:true};S.body=null;S.journey=null;S.tw=0;save();qClose();qRefresh();return}
  if(b.id==='qApply'||b.id==='qKeep'){const apply=b.id==='qApply';qSave(apply);save();qClose();qRefresh();toast(apply?'بدأت خطتك':'انحفظت، وخطتك ما تغيّرت');return}
  const q=qSteps()[qStep];if(!q)return;
@@ -1288,8 +1306,9 @@ $('qBack').addEventListener('click',()=>{const l=qSteps();if(qStep>=l.length){qS
 $('qClose').addEventListener('click',qClose);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('qDlg').hidden)qClose()});
 document.addEventListener('click',e=>{
- const b=e.target.closest('#quizGo,#quizLater,#quizWeek');if(!b)return;
+ const b=e.target.closest('#quizGo,#quizSum,#quizLater,#quizWeek');if(!b)return;
  if(b.id==='quizGo')qOpen();
+ else if(b.id==='quizSum')qOpen(true);
  else if(b.id==='quizWeek'){S.plan=b.dataset.p;save();renderPlans();renderHunger();renderQuizCard();tick();toast('تغيّرت خطتك')}
  else{S.quiz={skip:true};save();renderQuizCard()}
 });
@@ -1437,7 +1456,7 @@ $('eForm').addEventListener('submit',e=>{e.preventDefault();
  S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast(adding?'انضاف الصيام':'تعدّل الصيام')});
 
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.18.1';
+const APP_VER='0.19.0';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){
@@ -1570,8 +1589,8 @@ function getCloud(){
  return cloudBoot.then(()=>cloud);
 }
 function cloudState(){const o=JSON.parse(JSON.stringify(S));delete o.fired;o.alarm.snooze=0;return o}
-function mergeState(L,Rm){
- const newer=(Rm.updatedAt||0)>(L.updatedAt||0)?Rm:L,older=newer===Rm?L:Rm;
+function mergeState(L,Rm,adopt){
+ const newer=adopt||(Rm.updatedAt||0)>(L.updatedAt||0)?Rm:L,older=newer===Rm?L:Rm;
  const o=JSON.parse(JSON.stringify(newer));
  const uniq=a=>Array.from(new Set(a)).slice(-500);
  o.deleted={h:uniq(L.deleted.h.concat(Rm.deleted.h)),w:uniq(L.deleted.w.concat(Rm.deleted.w))};
@@ -1581,15 +1600,21 @@ function mergeState(L,Rm){
  o.weights=union(older.weights,newer.weights,'t').filter(x=>!dw.has(x.t)).sort((a,b)=>b.t-a.t).slice(0,2000);
  o.waterLog=Object.assign({},older.waterLog,newer.waterLog);
  o.wml=Object.assign({},older.wml,newer.wml);
+ /* the answers and their plan go by their own date, so a later unrelated change on another device can't drop them */
+ const qAt=x=>x.quiz&&x.quiz.at||0;
+ if(qAt(older)>qAt(newer)){o.quiz=older.quiz;o.journey=older.journey;o.tw=older.tw;if(!o.body)o.body=older.body;if(!o.hunger)o.hunger=older.hunger}
  o.updatedAt=Math.max(L.updatedAt||0,Rm.updatedAt||0);
  o.fired=S.fired;o.alarm.snooze=S.alarm.snooze;
  return o;
 }
 function renderAll(){renderQuizCard();renderSafe();renderCalc();applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick()}
+/* first sign-in of an empty device: the account's settings win over whatever was tapped here before signing in */
+const SYNCED='siyami-synced';
+function freshDevice(){let u='';try{u=localStorage.getItem(SYNCED)||''}catch(e){}return !!cloudUser&&u!==cloudUser.uid&&!S.hist.length&&!(S.quiz&&S.quiz.at)&&!S.start}
 function applyRemote(doc){
  if(!doc||!doc.state||typeof doc.state!=='object')return false;
  const rem=cleanImport(Object.assign({},doc.state,{updatedAt:doc.updatedAt}));
- const before=JSON.stringify(cloudState());S=mergeState(S,rem);saveLocal();
+ const before=JSON.stringify(cloudState());S=mergeState(S,rem,freshDevice());saveLocal();
  const changed=JSON.stringify(cloudState())!==before;if(changed)renderAll();return changed;
 }
 function setSync(st){syncSt=st;if(st==='ok')lastSyncAt=Date.now();renderAcct()}
@@ -1603,7 +1628,7 @@ function pushNow(){
 function cloudQueue(){if(!cloudUser)return;clearTimeout(pushTimer);pushTimer=setTimeout(pushNow,1200);syncSt='pending';renderAcct()}
 async function fullSync(){
  if(!cloudUser)return;setSync('syncing');
- try{const doc=await cloud.get(cloudUser.uid);if(doc)applyRemote(doc);await pushNow()}catch(e){setSync(navigator.onLine?'error':'offline')}
+ try{const doc=await cloud.get(cloudUser.uid);if(doc)applyRemote(doc);try{localStorage.setItem(SYNCED,cloudUser.uid)}catch(e){}await pushNow()}catch(e){setSync(navigator.onLine?'error':'offline')}
 }
 function onCloudUser(u){
  if(cloudUnwatch){try{cloudUnwatch()}catch(e){}cloudUnwatch=null}

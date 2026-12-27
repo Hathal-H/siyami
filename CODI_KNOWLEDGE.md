@@ -70,3 +70,5 @@
 - v0.16.1: Android installed app painted the system navigation bar with the manifest theme_color (blue). manifest theme_color and the initial meta theme-color are now #FBF5E8; applyPalette still sets the meta to the header colour for the status bar. Installed WebAPKs pick up manifest changes late; reinstall to see it at once. Not verified on a real Samsung.
 
 - v0.18.1 = v0.17.0 UI (tiles/panes reverted at user request; kept in commit 4c6be6f). Number goes up because the update banner only fires for a higher version.
+
+- v0.19.0: S.quiz.a keeps the answers (flagged results store only the flag); summary re-rendered from them (qView). cleanAnswers validates imports. mergeState: quiz/journey/tw follow quiz.at; an empty device signing in for the first time (localStorage siyami-synced) adopts the account scalars. 150 tests.

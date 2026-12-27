@@ -1364,3 +1364,61 @@ def test_readded_fast_survives_another_phone_that_saw_the_delete():
         assert pg.locator("#hist li:not(.empty)").count() == 1
         assert pg.errs == []
         pg._browser.close()
+
+
+def test_answers_and_summary_are_kept(page):
+    journey(page)
+    page.click("#qClose")  # closing the result must not lose the answers
+    q = page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz")
+    assert q["a"]["age"] == BASE["age"] and q["plan"]
+    page.reload()
+    at = q["at"]
+    page.click("#quizSum")
+    assert "خطتك المقترحة" in page.inner_text("#qTitle")
+    assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz.at") == at
+    page.click("#qEdit")
+    assert page.input_value("#qNum") == BASE["age"]
+
+
+def test_second_device_shows_the_same_answers_and_plan():
+    with sync_playwright() as p:
+        a = device(p)
+        journey(a); a.click("#qApply")
+        sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        get = "JSON.parse(localStorage.getItem('siyami-v1'))"
+        sa = a.evaluate(get)
+        b = device(p, cloud_db(a))
+        put_state(b, "s.plan='20';s.updatedAt=Date.now()")    # something tapped before signing in
+        sign(b); expect(b.locator("#acSt")).to_contain_text("متزامن")
+        sb = b.evaluate(get)
+        for k in ["quiz", "journey", "plan", "body", "tw", "wgoal"]:
+            assert sb[k] == sa[k], k
+        b.click(".tabs button[data-v=timer]"); b.click("#quizSum")
+        assert "خطتك المقترحة" in b.inner_text("#qTitle")
+        assert a.errs == [] and b.errs == []
+        a._browser.close(); b._browser.close()
+
+
+def test_unrelated_newer_change_does_not_drop_newer_answers():
+    with sync_playwright() as p:
+        a = device(p); journey(a); a.click("#qApply")
+        sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        b = device(p, cloud_db(a)); sign(b); expect(b.locator("#acSt")).to_contain_text("متزامن")
+        put_state(a, "s.quiz={plan:'12',at:Date.now(),flag:false};s.updatedAt=1")
+        stale = a.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz")
+        expect(a.locator("#acSt")).to_contain_text("متزامن")
+        assert a.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz.at") == stale["at"]
+        a._browser.close(); b._browser.close()
+
+
+
+def test_bad_saved_answers_from_the_cloud_are_dropped():
+    with sync_playwright() as p:
+        a = device(p); journey(a); a.click("#qApply")
+        sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        db = cloud_db(a)
+        db["users"]["u0"]["state"]["quiz"]["a"]["age"] = '"><img src=x onerror=alert(1)>'
+        b = device(p, db); sign(b); expect(b.locator("#acSt")).to_contain_text("متزامن")
+        q = b.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz")
+        assert q["plan"] and "a" not in q and b.errs == []
+        a._browser.close(); b._browser.close()
