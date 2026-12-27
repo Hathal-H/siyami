@@ -1052,3 +1052,38 @@ def test_nutrition_guide_shows_health_warning(page):
     page.click("#rcats button[data-c=guide]")
     assert page.locator(".gd").count() == 7
     assert "استشر" in page.locator("#rcards").inner_text()
+
+
+# ---------------- v0.14: stage markers on the ring ----------------
+def _marks(page):
+    return page.locator("#marks .mk")
+
+def test_ring_marks_follow_plan_and_are_dim_when_idle(page):
+    assert _marks(page).count() == 4  # 16h plan: 0, 4, 8, 12
+    assert page.locator("#marks .mk.on").count() == 0
+    page.click("#plans button[data-p='23']")
+    assert _marks(page).count() == 6
+    page.click("#plans button[data-p='13']")
+    assert _marks(page).count() == 4
+
+def test_ring_marks_light_up_as_stages_are_reached(page):
+    set_state(page, "s.plan='16';s.start=Date.now()-9*3600e3")
+    assert page.locator("#marks .mk.on").count() == 3
+
+def test_ring_mark_tap_shows_and_hides_explanation(page):
+    set_state(page, "s.plan='16';s.start=Date.now()-9*3600e3")
+    page.click("#marks .mk[data-i='3']")
+    t = page.locator("#stgTip").inner_text()
+    assert "حرق الدهون" in t and "باقيلك" in t
+    page.click("#marks .mk[data-i='1']")
+    assert "وصلتها" in page.locator("#stgTip").inner_text()
+    page.click("#marks .mk[data-i='1']")
+    expect(page.locator("#stgTip")).to_be_hidden()
+    assert page.errs == []
+
+def test_ring_mark_icons_are_not_rotated_and_sit_on_the_ring(page):
+    assert page.eval_on_selector("#marks .mk svg", "e=>getComputedStyle(e).transform") == "none"
+    ring = page.locator(".ring").bounding_box()
+    b = page.locator("#marks .mk[data-i='1']").bounding_box()  # 4h of 16h: 3 o'clock
+    assert abs((b["x"] + b["width"] / 2) - (ring["x"] + ring["width"] * 0.93333)) < 2
+    assert abs((b["y"] + b["height"] / 2) - (ring["y"] + ring["height"] / 2)) < 2
