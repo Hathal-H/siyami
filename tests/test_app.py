@@ -136,7 +136,7 @@ def test_brand_assets_linked(page):
     root = pathlib.Path(__file__).parent.parent
     for sel, attr in [("link[rel=icon]", "href"), ("link[rel=manifest]", "href"), ("link[rel=apple-touch-icon]", "href")]:
         href = page.locator(sel).get_attribute(attr)
-        assert (root / href).exists(), href
+        assert (root / href.split("?")[0]).exists(), href
     assert page.locator(".hero .brand .mark").count() == 1
     assert page.locator(".hero h1").inner_text().strip() == "صيامي"
 
@@ -378,14 +378,12 @@ def test_hunger_quiz_back_keeps_answer(page):
     page.click("#hqBack")
     assert page.locator("#hqOpts .hqopt.sel").get_attribute("data-k") == "2"
 
-def test_hunger_quiz_result_saved_and_plan_suggested(page):
+def test_hunger_quiz_result_saved_with_tips_only(page):
     answer_quiz(page, [1, 1, 1, 0, 1, 3])  # mostly "gut"
     assert page.locator("#hqRes").is_visible()
     assert page.locator("#hqName").inner_text() == "تجوع بسرعة بعد الأكل"
-    assert "١٢:١٢" in page.locator("#hqPlan").inner_text()
-    page.click("#hqUse")
-    assert page.locator("#plans button.on").get_attribute("data-p") == "12"
-    assert page.locator("#hqUse").is_disabled()
+    assert page.locator("#hqUse, #hqPlan").count() == 0      # one plan only, in «خطتي»
+    assert page.locator("#hqTips li").count() >= 3
     page.reload()
     assert page.locator("#hqRes").is_visible()
     assert page.locator("#hqName").inner_text() == "تجوع بسرعة بعد الأكل"
@@ -1054,7 +1052,7 @@ def test_journey_optional_steps_can_be_skipped(page):
     assert page.locator("#qBmi").count() == 0
     page.click("#qApply")
     st = state(page)
-    assert st["body"] is None and st["tw"] == 0 and st["weights"] == []
+    assert st["body"] == {"age": 30, "goal": "loss"} and st["tw"] == 0 and st["weights"] == []
 
 def test_journey_hunger_questions(page):
     journey(page, ht="yes")
@@ -1310,7 +1308,7 @@ def test_meal_plan_days_reach_the_target(page):
 
 def test_calc_health_tick_removes_saved_numbers(page):
     _calc(page)
-    page.check("#cMed"); page.click("#calc button")
+    page.click("#profEdit"); page.check("#cMed"); page.click("#calc button")
     assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).body") is None
     assert page.locator("#cKcal").count() == 0
 
@@ -1378,7 +1376,7 @@ def test_answers_and_summary_are_kept(page):
     assert "خطتك المقترحة" in page.inner_text("#qTitle")
     assert page.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz.at") == at
     page.click("#qEdit")
-    assert page.input_value("#qNum") == BASE["age"]
+    assert "ملفي" in page.inner_text("#qOpts") and page.locator("#qNum").count() == 0
 
 
 def test_second_device_shows_the_same_answers_and_plan():
@@ -1486,3 +1484,29 @@ def test_coming_back_to_the_app_reads_the_cloud_again():
         pg.wait_for_timeout(800)
         assert pg.evaluate(GET)["plan"] == "20" and pg.errs == []
         pg._browser.close()
+
+
+def test_profile_is_typed_once_and_used_everywhere(page):
+    journey(page); page.click("#qApply")
+    card = page.inner_text("#quizCard")
+    assert "خطتي" in card and "السعرات" in card and "البروتين" in card
+    page.click(".tabs button[data-v=weight]")
+    expect(page.locator("#calc")).to_be_hidden()
+    assert "١٧٥ سم" in page.inner_text("#profSum") and "٩٥ كغ" in page.inner_text("#profSum")
+    before = page.inner_text("#cKcal")
+    page.fill("#wIn", "85"); page.click("#wf button")          # a new weigh-in updates the numbers
+    assert "٨٥ كغ" in page.inner_text("#profSum") and page.inner_text("#cKcal") != before
+    page.click("#profEdit")
+    assert page.input_value("#cW") == "85" and page.input_value("#cH") == "175"
+    page.click("#calc button")
+    page.click(".tabs button[data-v=timer]"); page.click("#quizGo")
+    asked = page.inner_text("#qTitle") + page.inner_text("#qOpts")
+    assert "ملفي" in asked and "عمرك" not in asked             # not asked a second time
+
+
+def test_weight_typed_in_profile_goes_to_the_weight_log(page):
+    page.click(".tabs button[data-v=weight]")
+    page.fill("#cAge", "30"); page.fill("#cH", "175"); page.fill("#cW", "90"); page.click("#calc button")
+    assert page.locator("#wlist li").count() == 1
+    page.click("#profEdit"); page.fill("#cW", "88"); page.click("#calc button")
+    assert page.locator("#wlist li").count() == 1 and "٨٨" in page.inner_text("#wlist")

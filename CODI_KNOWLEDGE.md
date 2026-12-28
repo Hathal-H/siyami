@@ -74,3 +74,5 @@
 - v0.19.0: S.quiz.a keeps the answers (flagged results store only the flag); summary re-rendered from them (qView). cleanAnswers validates imports. mergeState: quiz/journey/tw follow quiz.at; an empty device signing in for the first time (localStorage siyami-synced) adopts the account scalars. 150 tests.
 
 - v0.20.0 sync: S.ft per-item timestamps (stamped in save() by diffing units()); mergeState is per item (legacy docs fall back to updatedAt); pushNow = get, merge, put; resume() on focus/visibility/pageshow re-reads and re-subscribes; #syncTop. All devices must run >=0.20.0 (older ones strip ft). 153 tests. Planned next, not started: single «ملفي» profile feeding calculator/quiz/plan; hunger type gives tips only.
+
+- v0.21.0: S.body = «ملفي» (may be partial, cleanBody); weight always = latest weights entry (prof()); quiz skips known age/sex/h/w/act; #calc collapses to #profBox; quizCard is «خطتي»; hunger quiz no longer proposes a plan. Icons reverted to the pre-v0.10 orange set (user prefers it, temporary until a new logo is chosen), loaded with ?v=o. 155 tests.

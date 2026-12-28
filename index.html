@@ -12,8 +12,8 @@ window.addEventListener('error',function(e){show(e.message||e.error,e.filename,e
 window.addEventListener('unhandledrejection',function(e){show('Promise: '+(e.reason&&e.reason.message||e.reason),'',0,0)});})();
 </script>
 <script>try{var raw=localStorage.getItem('siyami-v1'),o=JSON.parse(raw||'{}'),th=o.theme,pl=raw?(o.palette||'sunset'):'dijla',de=document.documentElement;if(th==='light'||th==='dark')de.dataset.theme=th;if(pl==='tamr'||pl==='dijla'||pl==='mint')de.dataset.pal=pl}catch(e){}</script>
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=o">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=o">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
@@ -202,6 +202,7 @@ h2{font-size:22px;margin:26px 0 10px}
 .mpmode{display:flex;gap:8px;margin:6px 0}.mpmode button{background:var(--card);color:var(--ink);padding:0 16px;border:2px solid transparent}.mpmode button.on{border-color:var(--sun);background:var(--sel)}
 .mpday{font-family:Tajawal,sans-serif;font-size:17px;margin:16px 0 6px}.mpday small{color:var(--mute);font-weight:400;font-size:13px}
 .gd{background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0}.gd h3{margin:0 0 4px;font-size:16px;font-family:Tajawal,sans-serif}.gd p{margin:0;color:var(--ink);font-size:14px;line-height:1.7}
+.prof{background:var(--card);border-radius:18px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}.prof p{margin:0;font-size:14px;line-height:1.7}.prof .ghost{background:var(--bg)}
 .calc{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--card);border-radius:18px;padding:14px}
 .calc label{display:grid;gap:4px;font-size:13px;color:var(--mute);min-width:0}
 .calc input:not([type=checkbox]),.calc select{width:100%;min-width:0;font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
@@ -222,7 +223,7 @@ h2{font-size:22px;margin:26px 0 10px}
 .qopts .save,.qopts .ghost{text-align:center}.qopts button.save{background:var(--ink);color:var(--bg)}
 .qopts button.qskip{background:none;text-align:center;color:var(--mute);text-decoration:underline}
 .qsum{background:var(--card);border-radius:16px;padding:12px 14px}.qsum h4{margin:0 0 4px;font-size:15px;font-family:Tajawal,sans-serif}.qsum p{margin:4px 0;font-size:14px;line-height:1.7}.qsum small{color:var(--mute)}
-.qweeks{list-style:none;margin:0;padding:0}.qweeks li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}
+.qweeks,.myplan{list-style:none;margin:0;padding:0}.myplan{margin-bottom:8px}.qweeks li,.myplan li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}
 .twline{margin:6px 0 0;font-size:14px;text-align:center}
 .qopts{display:grid;gap:8px;margin:10px 0 12px}
 .qopts button{min-height:48px;text-align:start;padding:10px 14px;border-radius:14px;background:var(--card);color:var(--ink);border:2px solid transparent;font-size:16px}
@@ -286,7 +287,7 @@ h2{font-size:22px;margin:26px 0 10px}
  <h2>نمط جوعك</h2>
  <div class="hq" id="hq">
   <div id="hqStart">
-   <p style="margin:0 0 10px">٦ أسئلة سريعة تعرّفك شلون تجوع، وتقترحلك خطة تناسبك.</p>
+   <p style="margin:0 0 10px">٦ أسئلة سريعة تعرّفك شلون تجوع، وأنطيك نصايح تناسبك.</p>
    <button class="save wide" id="hqGo">ابدأ الاختبار</button>
   </div>
   <div id="hqRun" hidden>
@@ -304,8 +305,7 @@ h2{font-size:22px;margin:26px 0 10px}
    <div id="hqScores"></div>
    <h3 style="font-size:17px;margin:14px 0 4px">شنو يساعدك</h3>
    <ul id="hqTips" class="hqtips"></ul>
-   <p id="hqPlan" class="hqplan"></p>
-   <div class="srow"><button class="save" id="hqUse" type="button"></button><button class="ghost" id="hqAgain" type="button">أعد الاختبار</button></div>
+   <div class="srow"><button class="ghost" id="hqAgain" type="button">أعد الاختبار</button></div>
   </div>
   <p class="hint">معلومات عامة مبنية على تقسيم Mayo Clinic لأنماط السمنة، مو تشخيص ولا نصيحة طبية.</p>
  </div>
@@ -439,7 +439,8 @@ h2{font-size:22px;margin:26px 0 10px}
  <p class="twline" id="twLine" hidden></p>
  <p class="note" id="wavg"></p>
  <ul class="list" id="wlist"></ul>
- <h2>حاسبة السعرات والماكروز</h2>
+ <h2 id="profTitle">ملفي وحاجتي اليومية</h2>
+ <div class="prof" id="profBox" hidden><p id="profSum"></p><button class="ghost" id="profEdit" type="button">عدّل ملفي</button></div>
  <form class="calc" id="calc" novalidate>
   <label>الجنس<select id="cSex"><option value="m">رجل</option><option value="f">امرأة</option></select></label>
   <label>العمر<input id="cAge" type="number" inputmode="numeric" min="10" max="100"></label>
@@ -448,7 +449,7 @@ h2{font-size:22px;margin:26px 0 10px}
   <label class="wide">الحركة<select id="cAct"><option value="1.2">قليل الحركة (شغل مكتبي)</option><option value="1.375">خفيف (تمرين ١–٣ أيام)</option><option value="1.55">متوسط (تمرين ٣–٥ أيام)</option><option value="1.725">عالي (تمرين يومي أو شغل بدني)</option></select></label>
   <label class="wide">الهدف<select id="cGoal"><option value="loss">نزول دهون</option><option value="keep">ثبات الوزن</option><option value="gain">بناء عضل</option></select></label>
   <label class="wide chk"><input type="checkbox" id="cMed"> <span>عندي سكري أو مرض قلب أو كلى أو ضغط غير مسيطر عليه، أو حامل أو مرضعة، أو عانيت من اضطراب أكل</span></label>
-  <button class="save wide">احسب</button>
+  <button class="save wide">احفظ ملفي</button>
  </form>
  <div id="cOut" role="status"></div>
 </section>
@@ -546,6 +547,7 @@ const plan=()=>PLANS.find(p=>p.id===S.plan)||PLANS[1];
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.remove('on'),2200)};
 
 function renderPlans(){
+ renderQuizCard();
  $('plans').innerHTML=PLANS.map(p=>`<button data-p="${p.id}" class="${p.id===S.plan?'on':''}"><b class="num">${ar(p.h)}:${ar(24-p.h)}</b><span>${ar(p.n)}</span></button>`).join('');
  $('planNote').textContent=S.start?'تگدر تغيّر الخطة، والمؤقت الحالي راح يتحدث عليها.':'الرقم الأول ساعات الصيام، والثاني ساعات الأكل.';
  if(plan().h>=20)$('planNote').textContent='خطة طويلة وصعبة، ومو للمبتدئين ولا لكل يوم. إذا حسّيت بدوخة أو رجفة أو تشوش، افطر.';
@@ -619,6 +621,7 @@ function drawChart(){
 const ro=new ResizeObserver(drawChart);ro.observe(chart);
 function renderW(){
  const w=S.weights;
+ renderCalc();
  $('wlist').innerHTML=w.map((p,i)=>`<li><span>${esc(fmtD(p.t))}</span><b class="num">${ar(p.v)} كغ</b><button class="del" data-i="${i}" aria-label="حذف">×</button></li>`).join('');
  if(w.length>1){const diff=w[0].v-w[w.length-1].v;$('wsum').innerHTML=`<span>الحالي: <b class="num">${ar(w[0].v)} كغ</b></span><span class="${diff<=0?'ok':'no'} num">${diff<=0?'نزلت':'زدت'} ${ar(Math.abs(diff).toFixed(1))} كغ</span>`}
  else $('wsum').textContent='';
@@ -730,8 +733,8 @@ function mealPlanHtml(){
  if(flagged())return '<p class="qwarn">حسب أجوبتك بالاختبار ما أعرض خطة وجبات. راجع طبيب أو أخصائي تغذية.</p>';
  const dn=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'],rows=MEALP[mpMode];
  let h=`<div class="mpmode" role="group" aria-label="نوع الخطة"><button type="button" data-mp="n" class="${mpMode==='n'?'on':''}">عادية</button><button type="button" data-mp="l" class="${mpMode==='l'?'on':''}">أقل نشويات</button></div><p class="note">وجبتين وسناك لكل يوم داخل نافذة الأكل. دوس على أي وجبة تشوف طريقتها. خطة «أقل نشويات» تقلّل الرز والخبز، وهي مو علاج ولا نظام كيتو.</p>`;
- const t=validBody(S.body)?calcNeeds(S.body).kcal:1600;
- h+=`<p class="note">${validBody(S.body)?`الإضافات محسوبة على حاجتك: ${ar(t)} سعرة.`:`الإضافات محسوبة على ${ar(t)} سعرة كمثال. احسب حاجتك من تبويب «الوزن».`} القيم تقريبية.</p>`;
+ const t=validBody(prof())?calcNeeds(prof()).kcal:1600;
+ h+=`<p class="note">${validBody(prof())?`الإضافات محسوبة على حاجتك: ${ar(t)} سعرة.`:`الإضافات محسوبة على ${ar(t)} سعرة كمثال. احسب حاجتك من تبويب «الوزن».`} القيم تقريبية.</p>`;
  rows.forEach((d,i)=>{
   const rs=d.map(id=>R.find(x=>x.id===id)).filter(Boolean);
   const add=sidesFor(t-rs.reduce((a,r)=>a+r.kcal,0));
@@ -946,6 +949,7 @@ function mlOf(k){const v=S.wml&&S.wml[k];return v!==undefined?v:(S.waterLog[k]||
 function goalMl(){return S.wgoal||(S.waterGoal||8)*250}
 const litres=ml=>ar(+(ml/1000).toFixed(2)).replace('.','٫');
 function renderWater(){
+ renderQuizCard();
  waterDay=todayKey();
  const n=mlOf(waterDay),g=goalMl();
  $('wN').textContent=litres(n);$('wOf').textContent=`من ${litres(g)} لتر`;
@@ -1071,7 +1075,7 @@ function cleanImport(d){
  if(num(d.waterGoal)&&d.waterGoal>=4&&d.waterGoal<=16)o.waterGoal=Math.round(d.waterGoal);
  if(['auto','light','dark'].includes(d.theme))o.theme=d.theme;
  o.palette=PALS[d.palette]?d.palette:'sunset';
- if(validBody(d.body)){const b=d.body;o.body={sex:b.sex,age:b.age,h:b.h,w:b.w,act:b.act,goal:b.goal}}
+ o.body=cleanBody(d.body);
  if(d.quiz&&typeof d.quiz==='object'){if(d.quiz.skip===true)o.quiz={skip:true};else if(num(d.quiz.at)){if(d.quiz.flag===true)o.quiz={at:d.quiz.at,flag:true};else if(PLANS.some(p=>p.id===d.quiz.plan)){o.quiz={plan:d.quiz.plan,at:d.quiz.at,flag:false};const a=cleanAnswers(d.quiz.a);if(a)o.quiz.a=a}}}
  if(num(d.tw)&&d.tw>=30&&d.tw<=300)o.tw=d.tw;
  if(d.journey&&num(d.journey.at)&&Array.isArray(d.journey.weeks)&&d.journey.weeks.length===4&&d.journey.weeks.every(w=>PLANS.some(p=>p.id===w)))o.journey={at:d.journey.at,weeks:d.journey.weeks.slice()};
@@ -1180,9 +1184,15 @@ const bmiOf=(w,h)=>w/((h/100)*(h/100));
 const kg=v=>ar(String(+v.toFixed(1))).replace('.','٫');
 const normNum=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.').trim();
 let qa={},qTrail=[],qStep=0,qRes=null,qView=false;
+function fromProf(){
+ const b=prof(),o={};['sex','age','h','w'].forEach(k=>{if(PF[k](b[k]))o[k]=String(b[k])});
+ if(PF.act(b.act))o.act=String(ACTS.indexOf(b.act));
+ return o;
+}
 /* steps = the fixed list, plus the six hunger questions when asked for */
 function qSteps(){
- const l=ST.filter(s=>!s.when||s.when(qa));
+ const have=fromProf();
+ const l=ST.filter(s=>!(s.k in have)&&(!s.when||s.when(qa)));
  if(qa.ht==='yes')HQ.forEach((x,i)=>l.push({k:'hq'+i,t:x.q,o:x.a.map((o,j)=>[String(j),o[0]])}));
  return l;
 }
@@ -1209,15 +1219,20 @@ const weekNo=()=>S.journey?Math.floor((Date.now()-S.journey.at)/6048e5)+1:0;
 function renderQuizCard(){
  const q=S.quiz,c=$('quizCard');
  if(!q){c.className='qcard';c.innerHTML='<h3>خلّينا نرتب خطتك</h3><p>أسئلة قصيرة وأطلعلك ملخص وخطة ٤ أسابيع. تگدر تتخطى أغلبها. الأجوبة ما تنباع ولا تنشاف من غيرك.</p><div class="srow"><button class="save" id="quizGo" type="button">ابدأ</button><button class="ghost" id="quizLater" type="button">لاحقاً</button></div>';return}
- c.className='qcard mini';
+ c.className='qcard';
  const p=q.plan?PLANS.find(x=>x.id===q.plan):null,n=weekNo(),again=(q.a?'<button class="ghost" id="quizSum" type="button">ملخصي</button>':'')+`<button class="ghost" id="quizGo" type="button">${p||q.flag?'أعد الأسئلة':'جاوب الأسئلة'}</button>`;
- if(p&&n>=1&&n<=4){const w=S.journey.weeks[n-1];
-  c.innerHTML=`<p>الأسبوع <b class="num">${ar(n)}</b> من ٤ · خطته <b class="num">${planTx(w)}</b></p><div class="srow">${S.plan!==w?`<button class="save" id="quizWeek" type="button" data-p="${w}">طبّقها</button>`:''}${again}</div>`;return}
- c.innerHTML=`<p>${p?(n>4?'خلّصت الأربع أسابيع. خطتك: ':'نتيجة اختبارك: خطة ')+`<b class="num">${planTx(p.id)}</b>`:'خطتك الشخصية'}</p>${again}`;
+ const b=prof(),need=!flagged()&&validBody(b)?calcNeeds(b):null;
+ const row=(k,v)=>`<li><span>${k}</span><b class="num">${v}</b></li>`;
+ let rows=row('الصيام',planTx(S.plan))+(need?row('السعرات باليوم',ar(need.kcal))+row('البروتين',ar(need.p)+' غ'):'')+row('الماي',kg(goalMl()/1000)+' لتر');
+ let week='',btn='';
+ if(p&&n>=1&&n<=4){const w=S.journey.weeks[n-1];week=`<p>الأسبوع <b class="num">${ar(n)}</b> من ٤ · خطته <b class="num">${planTx(w)}</b></p>`;if(S.plan!==w)btn=`<button class="save" id="quizWeek" type="button" data-p="${w}">طبّقها</button>`}
+ else if(p)week=`<p>${n>4?'خلّصت الأربع أسابيع. خطتك: ':'نتيجة اختبارك: خطة '}<b class="num">${planTx(p.id)}</b></p>`;
+ const mine=flagged()?'':`<button class="ghost" id="quizProf" type="button">${need?'عدّل ملفي':'كمّل ملفي'}</button>`;
+ c.innerHTML=`<h3>خطتي</h3><ul class="myplan">${rows}</ul>${week}<div class="srow">${btn}${again}${mine}</div>`;
 }
 const savedA=()=>S.quiz&&S.quiz.a?JSON.parse(JSON.stringify(S.quiz.a)):null;
 /* view=true shows the saved summary again; otherwise the questions start, pre-filled with the last answers */
-function qOpen(view){qa=savedA()||{};qView=view===true&&!!(S.quiz&&S.quiz.a);qStep=qView?qSteps().length:0;qRes=null;$('qDlg').hidden=false;qShow()}
+function qOpen(view){qa=Object.assign(savedA()||{},fromProf());if(!qa.goal&&S.body&&S.body.goal==='loss')qa.goal='loss';qView=view===true&&!!(S.quiz&&S.quiz.a);qStep=qView?qSteps().length:0;qRes=null;$('qDlg').hidden=false;qShow()}
 function qClose(){$('qDlg').hidden=true}
 function qShow(){
  const steps=qSteps();
@@ -1228,6 +1243,7 @@ function qShow(){
  $('qProg').firstElementChild.style.width=(qStep/steps.length*100)+'%';
  $('qTitle').textContent=q.t;
  let h=q.note?`<p class="qnote">${q.note}</p>`:'';
+ if(qStep===0&&Object.keys(fromProf()).length)h+='<p class="qnote">معلوماتك الأساسية ماخوذة من «ملفي».</p>';
  if(q.type==='num'){
   let v=val(q.k);
   if(v===undefined&&q.k==='w'&&S.weights[0])v=S.weights[0].v;
@@ -1244,7 +1260,7 @@ function qShow(){
  $('qTitle').focus();
 }
 function qGo(k,v){qa[k]=v;qStep++;
- const q=qa;if(k==='health'&&(v!=='none'||+q.age<18))qStep=qSteps().length;
+ if(k==='health'&&(v!=='none'||+qa.age<18))qStep=qSteps().length;
  qShow()}
 function qHunger(){
  if(qa.ht!=='yes')return null;
@@ -1258,7 +1274,7 @@ const WARN={u18:'الصيام المتقطع ما يناسب اللي أعمار
  low:'وزنك أقل من الطبيعي لطولك، فالصيام ما يناسبك هسه. ما راح أقترح خطة، وراجع طبيب.'};
 function qBody(){
  const b={sex:val('sex'),age:+qa.age,h:+val('h'),w:+val('w'),act:ACTS[+val('act')],goal:qa.goal==='loss'?'loss':'keep'};
- return validBody(b)?b:null;
+ return cleanBody(b);
 }
 function qResult(){
  const r=qRes=quizPlan(qa);$('qStep').textContent='النتيجة';
@@ -1269,14 +1285,14 @@ function qResult(){
   $('qOpts').innerHTML=`<div class="qwarn" role="alert">${WARN[r.why]}</div><button class="save" id="qOk" type="button">فهمت</button>`;
   return;
  }
- const w=+val('w'),h=+val('h'),tw=+val('tw'),habits=(val('habits')||[]).filter(x=>x!=='none'),b=qBody(),card=(t,x)=>`<div class="qsum"><h4>${t}</h4>${x}</div>`;
+ const w=+val('w'),h=+val('h'),tw=+val('tw'),habits=(val('habits')||[]).filter(x=>x!=='none'),b=qView&&validBody(prof())?prof():qBody(),card=(t,x)=>`<div class="qsum"><h4>${t}</h4>${x}</div>`;
  let out='';
  if(w&&h){const m=bmiOf(w,h),cat=m<25?'طبيعي':m<30?'زيادة وزن':'سمنة';
   out+=card('مؤشر كتلة الجسم',`<p><b class="num" id="qBmi">${kg(m)}</b> · ${cat}</p><small>مقياس تقريبي، ما يفرّق العضل عن الدهن.</small>`)}
  const ramp=r.weeks.map((id,i)=>`<li><span>الأسبوع ${ar(i+1)}</span><b class="num">${planTx(id)}</b></li>`).join(''),eh=24-PLANS.find(x=>x.id===r.weeks[0]).h,first=Math.max(8,Math.min(r.eat,22-eh));
  out+=card('خطة ٤ أسابيع',`<ul class="qweeks">${ramp}</ul><p>أول أسبوع مثلاً: أكل من ${hh(first)} إلى ${hh(first+eh)}. إذا الأسبوع صعب، ابقَ عليه ولا تصعّد.</p>`);
  if(tw&&w&&tw<w)out+=card('هدف وزنك',`<p><b class="num">${kg(tw)} كغ</b> · الفرق ${kg(w-tw)} كغ</p><p>أول محطة: <b class="num">${kg(Math.max(tw,w*.95))} كغ</b>. النزول المناسب ${kg(w*.005)} إلى ${kg(w*.01)} كغ بالأسبوع، وما أگدر أوعدك بتاريخ.</p>`);
- if(b){const n=calcNeeds(b);out+=card('أكلك باليوم (تقدير)',`<p><b class="num">${ar(n.kcal)}</b> سعرة · <b class="num">${ar(n.p)}</b> غ بروتين</p>${n.note?`<small>${n.note}</small>`:''}`)}
+ if(validBody(b)){const n=calcNeeds(b);out+=card('أكلك باليوم (تقدير)',`<p><b class="num">${ar(n.kcal)}</b> سعرة · <b class="num">${ar(n.p)}</b> غ بروتين</p>${n.note?`<small>${n.note}</small>`:''}`)}
  const tips=habits.map(k=>`<li>${HABIT[k]}</li>`);
  if(+val('slh')&&+val('slh')<7)tips.push('<li>نومك أقل من ٧ ساعات، وقلة النوم تزيد الجوع. حاول تقدّم وقت نومك.</li>');
  const cups=+val('water');
@@ -1285,7 +1301,7 @@ function qResult(){
  const hu=qHunger();
  if(hu)out+=card('نوع جوعك',`<p><b>${HT[hu.type].n}</b></p><p>${HT[hu.type].d}</p>`);
  out+='<div class="qwarn">هذي اقتراحات عامة وما هي نصيحة طبية. إذا حسّيت بدوخة أو رجفة أو تعب شديد، افطر.</div>';
- if(!qView){S.quiz={plan:r.plan,at:Date.now(),flag:false,a:JSON.parse(JSON.stringify(qa))};save();renderQuizCard()}
+ if(!qView){S.quiz={plan:r.plan,at:Date.now(),flag:false,a:JSON.parse(JSON.stringify(qa))};if(b)S.body=Object.assign({},S.body,b);save();renderCalc()}
  $('qTitle').textContent=`خطتك المقترحة: ${planTx(r.plan)}`;
  $('qOpts').innerHTML=out+(!qView?'<button class="save" id="qApply" type="button">ابدأ بالأسبوع الأول</button><button class="ghost" id="qKeep" type="button">احفظ وأخلي خطتي الحالية</button>':(S.journey?'':'<button class="save" id="qApply" type="button">ابدأ بالأسبوع الأول</button>')+'<button class="ghost" id="qEdit" type="button">عدّل الأجوبة</button>');
  $('qBack').hidden=qView;
@@ -1294,7 +1310,7 @@ function qResult(){
 function qSave(apply){
  const r=qRes,b=qBody(),w=+val('w'),tw=+val('tw'),hu=qHunger(),now=Date.now();
  S.quiz={plan:r.plan,at:now,flag:false,a:JSON.parse(JSON.stringify(qa))};
- if(b)S.body=b;
+ if(b)S.body=Object.assign({},S.body,b);
  S.tw=tw&&w&&tw<w?tw:0;
  if(hu)S.hunger={type:hu.type,scores:hu.scores,at:now};
  if(w>30&&w<300&&!S.weights.some(p=>todayKey(new Date(p.t))===todayKey())){S.weights.unshift({t:now,v:+w.toFixed(1)});S.weights.sort((x,y)=>y.t-x.t)}
@@ -1319,13 +1335,14 @@ $('qOpts').addEventListener('click',e=>{
  if(b.dataset.m){let l=(val(q.k)||[]).slice();const v=b.dataset.v;
   l=l.includes(v)?l.filter(x=>x!==v):v==='none'?['none']:l.filter(x=>x!=='none').concat(v);qa[q.k]=l;qShow();return}
  if(b.dataset.v)qGo(q.k,b.dataset.v)});
-$('qBack').addEventListener('click',()=>{const l=qSteps();if(qStep>=l.length){qStep=l.length-1;if(qa.health!=='none'||+qa.age<18)qStep=1}else if(qStep>0)qStep--;qShow()});
+$('qBack').addEventListener('click',()=>{const l=qSteps();if(qStep>=l.length){qStep=l.length-1;if(qa.health!=='none'||+qa.age<18)qStep=Math.max(0,qSteps().findIndex(s=>s.k==='health'))}else if(qStep>0)qStep--;qShow()});
 $('qClose').addEventListener('click',qClose);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('qDlg').hidden)qClose()});
 document.addEventListener('click',e=>{
- const b=e.target.closest('#quizGo,#quizSum,#quizLater,#quizWeek');if(!b)return;
+ const b=e.target.closest('#quizGo,#quizSum,#quizLater,#quizWeek,#quizProf');if(!b)return;
  if(b.id==='quizGo')qOpen();
  else if(b.id==='quizSum')qOpen(true);
+ else if(b.id==='quizProf'){profOpen=true;document.querySelector('.tabs button[data-v=weight]').click();renderCalc();$('profTitle').scrollIntoView({block:'start'})}
  else if(b.id==='quizWeek'){S.plan=b.dataset.p;save();renderPlans();renderHunger();renderQuizCard();tick();toast('تغيّرت خطتك')}
  else{S.quiz={skip:true};save();renderQuizCard()}
 });
@@ -1333,6 +1350,10 @@ document.addEventListener('click',e=>{
 /* ---- v0.16: calories and macros (Mifflin-St Jeor) ---- */
 const ACTS=[1.2,1.375,1.55,1.725],GOALS=['loss','keep','gain'];
 const validBody=b=>!!b&&(b.sex==='m'||b.sex==='f')&&[b.age,b.h,b.w,b.act].every(v=>typeof v==='number'&&isFinite(v))&&b.age>=18&&b.age<=100&&b.h>=120&&b.h<=230&&b.w>=30&&b.w<=300&&ACTS.includes(b.act)&&GOALS.includes(b.goal);
+/* «ملفي»: what the person typed once. The weight is always the latest one in the weight log */
+function prof(){const b=Object.assign({},S.body);if(S.weights[0])b.w=S.weights[0].v;return b}
+const PF={sex:v=>v==='m'||v==='f',age:v=>num(v)&&v>=18&&v<=100,h:v=>num(v)&&v>=120&&v<=230,w:v=>num(v)&&v>=30&&v<=300,act:v=>ACTS.includes(v),goal:v=>GOALS.includes(v)};
+function cleanBody(b){if(!b||typeof b!=='object')return null;const o={};for(const k in PF)if(PF[k](b[k]))o[k]=b[k];return Object.keys(o).length?o:null}
 function calcNeeds(b){
  const bmr=10*b.w+6.25*b.h-5*b.age+(b.sex==='m'?5:-161),tdee=bmr*b.act,m=b.h/100,bmi=b.w/(m*m);
  let goal=b.goal,note='';
@@ -1344,12 +1365,16 @@ function calcNeeds(b){
  return{kcal:k,tdee:Math.round(tdee/10)*10,p:p,f:f,c:c,fib:Math.round(k/1000*14),goal:goal,note:note};
 }
 function calcBlocked(){return flagged()?'حسب أجوبتك بالاختبار ما أعطي أرقام سعرات. راجع طبيب أو أخصائي تغذية.':''}
+let profOpen=false;
+const ACT_N=['قليل الحركة','حركة خفيفة','حركة متوسطة','حركة عالية'],GOAL_N={loss:'نزول دهون',keep:'ثبات الوزن',gain:'بناء عضل'};
 function renderCalc(){
- const out=$('cOut'),no=calcBlocked();$('calc').hidden=!!no;
+ const out=$('cOut'),no=calcBlocked(),b=prof(),full=!no&&validBody(b);
+ $('calc').hidden=!!no||(full&&!profOpen);$('profBox').hidden=!full||profOpen;
+ renderQuizCard();
  if(no){out.innerHTML=`<p class="qwarn">${no}</p>`;return}
- const b=S.body;
- if(!validBody(b)){out.innerHTML='';if(!$('cW').value&&S.weights[0])$('cW').value=S.weights[0].v;return}
- $('cSex').value=b.sex;$('cAge').value=b.age;$('cH').value=b.h;$('cW').value=b.w;$('cAct').value=b.act;$('cGoal').value=b.goal;
+ if(!$('calc').hidden&&!$('calc').contains(document.activeElement)){const set=(id,v)=>{if(v!==undefined)$(id).value=v};set('cSex',b.sex);set('cAge',b.age);set('cH',b.h);set('cW',b.w);set('cAct',b.act);set('cGoal',b.goal)}
+ if(!full){out.innerHTML='';return}
+ $('profSum').textContent=`${b.sex==='m'?'رجل':'امرأة'} · ${ar(b.age)} سنة · ${ar(b.h)} سم · ${ar(b.w)} كغ · ${ACT_N[ACTS.indexOf(b.act)]} · ${GOAL_N[b.goal]}`;
  const r=calcNeeds(b),rate=r.goal==='loss'?`النزول المناسب: ${ar((b.w*.005).toFixed(1)).replace('.','٫')} إلى ${ar((b.w*.01).toFixed(1)).replace('.','٫')} كغ بالأسبوع.`:r.goal==='gain'?'الزيادة المناسبة بطيئة: ربع إلى نص بالمية من وزنك بالأسبوع.':'';
  out.innerHTML=`<div class="cres"><div class="kc"><b class="num" id="cKcal">${ar(r.kcal)}</b><small>سعرة باليوم (الثبات ${ar(r.tdee)})</small></div><div><b class="num" id="cP">${ar(r.p)} غ</b><small>بروتين</small></div><div><b class="num">${ar(r.c)} غ</b><small>كارب</small></div><div><b class="num">${ar(r.f)} غ</b><small>دهون</small></div><div><b class="num">${ar(r.fib)} غ</b><small>ألياف</small></div></div><p class="note">${r.note?r.note+' ':''}${rate} هذا تقدير مو قياس. راقب متوسط وزنك أسبوعين إلى ثلاثة وعدّل.</p>`;
 }
@@ -1360,7 +1385,11 @@ $('calc').addEventListener('submit',e=>{e.preventDefault();const out=$('cOut'),e
  if($('cAge').value&&age<18)return drop('أقل من ١٨ سنة ما يصير تنقّص أكلك أو تصوم للتنحيف. ركّز على الحركة والأكل المتوازن، واسأل طبيب عن الوزن.');
  const b={sex:$('cSex').value,age:age,h:+$('cH').value,w:+$('cW').value,act:+$('cAct').value,goal:$('cGoal').value};
  if(!validBody(b))return err('اكتب العمر والطول والوزن بأرقام صحيحة.');
- S.body=b;save();renderCalc();renderRecipes()});
+ S.body=b;
+ /* a new weight typed here goes into the weight log, the one place weight is read from */
+ if(!S.weights[0]||S.weights[0].v!==+b.w.toFixed(1)){const old=S.weights[0];if(old&&todayKey(new Date(old.t))===todayKey()){tomb('w',old.t);S.weights.shift()}S.weights.unshift({t:Date.now(),v:+b.w.toFixed(1)})}
+ profOpen=false;if(document.activeElement)document.activeElement.blur();save();renderW();renderRecipes()});
+$('profEdit').addEventListener('click',()=>{profOpen=true;renderCalc();$('calc').scrollIntoView({block:'start'})});
 
 /* ---- v0.14: stage markers on the ring ---- */
 const STG_IC=[
@@ -1473,7 +1502,7 @@ $('eForm').addEventListener('submit',e=>{e.preventDefault();
  S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast(adding?'انضاف الصيام':'تعدّل الصيام')});
 
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.20.0';
+const APP_VER='0.21.0';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){
@@ -1559,9 +1588,6 @@ function renderHunger(){
  $('hqName').textContent=top.n;$('hqDesc').textContent=top.d;
  $('hqScores').innerHTML=order.map(k=>{const pc=Math.round((h.scores[k]||0)/HQ.length*100);return `<div class="hqsc"><b>${HT[k].n}</b><span><i style="width:${pc}%"></i></span><em class="num">${ar(pc)}٪</em></div>`}).join('');
  $('hqTips').innerHTML=top.tips.map(t=>`<li>${t}</li>`).join('');
- const pl=PLANS.find(p=>p.id===top.plan);
- $('hqPlan').textContent=`الخطة المقترحة إلك: ${ar(pl.h)}:${ar(24-pl.h)} (${ar(pl.n)}).`;
- const using=S.plan===pl.id;$('hqUse').textContent=using?'هاي خطتك الحالية':'اختار هالخطة';$('hqUse').disabled=using;
  hqShow('hqRes');
 }
 $('hqGo').addEventListener('click',()=>{hqI=0;hqA=[];hqRender();hqShow('hqRun')});
@@ -1576,7 +1602,7 @@ $('hqNext').addEventListener('click',()=>{
  const type=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
  S.hunger={type,scores:sc,at:Date.now()};save();renderHunger();$('hq').scrollIntoView({block:'start'});toast('انحفظت نتيجتك');
 });
-$('hqUse').addEventListener('click',()=>{if(!S.hunger)return;S.plan=HT[S.hunger.type].plan;save();renderPlans();renderHunger();tick();toast('تغيّرت خطتك')});
+
 
 /* ---- v0.8: account + cloud sync (Firebase Auth + Firestore, loaded only when needed) ---- */
 const FB_VER='10.14.1';
