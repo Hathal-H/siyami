@@ -515,6 +515,7 @@ FAKE_CLOUD = r"""
       window.__lastPut = clone(doc); db.users[uid] = clone(doc); persist(); return Promise.resolve(); },
     watch: function(uid, cb){ watchers[uid] = cb; return function(){ delete watchers[uid]; }; }
   };
+  window.__fakeQuiet = function(uid, doc){ db.users[uid] = clone(doc); persist(); };   // changed while this phone slept
   window.__fakeRemote = function(uid, doc){ db.users[uid] = clone(doc); persist(); if (watchers[uid]) watchers[uid](clone(doc)); };
 })();
 """
@@ -1422,3 +1423,66 @@ def test_bad_saved_answers_from_the_cloud_are_dropped():
         q = b.evaluate("JSON.parse(localStorage.getItem('siyami-v1')).quiz")
         assert q["plan"] and "a" not in q and b.errs == []
         a._browser.close(); b._browser.close()
+
+
+GET = "JSON.parse(localStorage.getItem('siyami-v1'))"
+
+def _pair(p):
+    a = device(p)
+    put_state(a, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}]")
+    sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+    b = device(p, cloud_db(a)); sign(b); expect(b.locator("#acSt")).to_contain_text("متزامن")
+    for x in (a, b):
+        x.click(".tabs button[data-v=timer]")
+    return a, b
+
+def test_stale_phone_does_not_overwrite_the_other_phones_change():
+    with sync_playwright() as p:
+        a, b = _pair(p)
+        a.click("#plans button[data-p='18']"); a.click("#go")        # iPhone: plan + start a fast
+        a.wait_for_timeout(1600)
+        b.evaluate("d=>window.__fakeQuiet('u0',d)", cloud_db(a)["users"]["u0"])   # Android hasn't heard yet
+        assert b.evaluate(GET)["plan"] == "16"
+        b.click("#cupPlus"); b.wait_for_timeout(1800)                # ...and taps something
+        s = b.evaluate(GET)
+        assert s["plan"] == "18" and s["start"] == a.evaluate(GET)["start"] and s["wml"]
+        cloud = cloud_db(b)["users"]["u0"]["state"]
+        assert cloud["plan"] == "18" and cloud["start"] and cloud["wml"]
+        assert a.errs == [] and b.errs == []
+        a._browser.close(); b._browser.close()
+
+def test_merge_keeps_each_items_latest_change():
+    with sync_playwright() as p:
+        pg = device(p)
+        put_state(pg, f"s.hist=[{{s:{H%40},e:{H%24},g:16,h:16}}]")
+        sign(pg, new=True); expect(pg.locator("#acSt")).to_contain_text("متزامن")
+        pg.click(".tabs button[data-v=timer]")
+        pg.click("#plans button[data-p='18']"); pg.wait_for_timeout(1600)
+        doc = cloud_db(pg)["users"]["u0"]
+        old = doc["state"]["ft"]["plan"]
+        # another phone: newer document, older plan, newer edit of the old fast
+        st = dict(doc["state"], plan="14", ft={"plan": old - 5000})
+        e = dict(st["hist"][0], h=17, e=st["hist"][0]["e"] + 3600000); st["hist"] = [e]
+        st["ft"]["hist:%d" % e["s"]] = old + 10
+        pg.evaluate("d=>window.__fakeRemote('u0', d)", {"v": 1, "updatedAt": old + 60000, "state": st})
+        settle(pg); pg.wait_for_timeout(1600)
+        s = pg.evaluate(GET)
+        assert s["plan"] == "18" and s["hist"][0]["h"] == 17
+        assert cloud_db(pg)["users"]["u0"]["state"]["plan"] == "18"
+        assert pg.errs == []
+        pg._browser.close()
+
+def test_coming_back_to_the_app_reads_the_cloud_again():
+    with sync_playwright() as p:
+        pg = device(p); sign(pg, new=True); expect(pg.locator("#acSt")).to_contain_text("متزامن")
+        pg.click(".tabs button[data-v=timer]")
+        expect(pg.locator("#syncTop")).to_contain_text("آخر مزامنة")
+        pg.wait_for_timeout(4200)
+        # changed by another device while the live connection was asleep
+        pg.evaluate("""()=>{var x=JSON.parse(localStorage.getItem('__fakeDB'));var s=x.users.u0.state;var t=Date.now()+1000;
+          s.plan='20';s.ft=s.ft||{};s.ft.plan=t;x.users.u0.updatedAt=t;
+          window.__get=window.__siyamiCloud.get;window.__siyamiCloud.get=function(){return Promise.resolve(x.users.u0)};
+          window.dispatchEvent(new Event('focus'))}""")
+        pg.wait_for_timeout(800)
+        assert pg.evaluate(GET)["plan"] == "20" and pg.errs == []
+        pg._browser.close()
