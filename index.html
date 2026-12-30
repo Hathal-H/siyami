@@ -472,6 +472,25 @@ h2{font-size:22px;margin:26px 0 10px}
 .rdet ul,.rdet ol{margin:0;padding-inline-start:22px}.rdet li{padding:4px 0}
 .note{font-size:13px;color:var(--mute);margin-top:16px}
 </style>
+<section class="view" id="v-ex">
+ <h2>تمرين اليوم</h2>
+ <div id="exList">
+  <p class="note" id="exSum"></p>
+  <div id="exItems"></div>
+  <p class="qwarn" id="exWarn" hidden>حسب أجوبتك، اسأل طبيبك قبل ما تتمرن.</p>
+  <p class="note">تمرين مبتدئ بلا أدوات، ٣ أيام بالأسبوع وبينهن يوم راحة. إذا عندك إصابة أو مرض قلب أو ضغط أو سكري، أو حامل، اسأل طبيب قبل. وقّف إذا حسيت بألم بالصدر أو دوخة أو ضيق نفس غير طبيعي، وراجع طبيب.</p>
+ </div>
+ <div id="exDet" hidden>
+  <button class="ghost" id="exBack" type="button">رجوع</button>
+  <h3 id="exName"></h3><p class="note" id="exSets"></p>
+  <div class="exfig" id="exFig"><img id="exA" alt=""><img id="exB" alt=""></div>
+  <p id="exHow"></p>
+  <p class="excount" id="exCount" aria-live="polite"></p>
+  <div class="srow"><button class="ghost" id="exRest" type="button">استراحة ٣٠ ثانية</button><button class="ghost" id="exPlay" type="button"></button></div>
+  <button class="save exdone" id="exDone" type="button"></button>
+ </div>
+</section>
+
 <section class="view" id="v-recipes">
  <div id="rlistView">
   <input class="rsearch" id="rq" type="search" placeholder="دوّر على وصفة أو مكوّن…" aria-label="بحث بالوصفات">
@@ -493,12 +512,20 @@ h2{font-size:22px;margin:26px 0 10px}
 
 <style>
 .tabs{position:fixed;bottom:0;inset-inline:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-.tabs button{flex:1;max-width:170px;background:none;color:var(--mute);font-weight:600}
+.tabs button{padding-inline:2px;min-width:0;flex:1;max-width:170px;background:none;color:var(--mute);font-weight:600}
 .tabs button.on{background:var(--card);color:var(--ink)}
+.exitem{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:8px;background:var(--card);border-radius:16px;text-align:start;color:var(--ink)}
+.exitem img{width:88px;height:66px;object-fit:cover;border-radius:10px;background:#f7f6f2}
+.exitem span{flex:1;font-weight:600}.exitem small{display:block;font-weight:400;color:var(--mute)}
+.exitem b{color:var(--sunD);font-size:20px}
+.exfig{position:relative;width:100%;padding-top:75%;background:#f7f6f2;border-radius:16px;overflow:hidden}
+.exfig img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;transition:opacity .35s}
+.excount{text-align:center;font-size:34px;font-weight:700;min-height:44px;margin:4px 0}
+.exdone{width:100%;margin-top:8px}
 .toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
-<nav class="tabs"><button class="on" data-v="timer">المؤقت</button><button data-v="log">السجل</button><button data-v="recipes">الوصفات</button><button data-v="weight">الوزن</button></nav>
+<nav class="tabs"><button class="on" data-v="timer">المؤقت</button><button data-v="log">السجل</button><button data-v="ex">التمارين</button><button data-v="recipes">الوصفات</button><button data-v="weight">الوزن</button></nav>
 <div class="toast" id="toast"></div>
 <div class="alring" id="alRing" hidden role="alertdialog" aria-labelledby="alRingT">
  <b id="alRingT">وقت بداية الصيام</b>
@@ -515,7 +542,7 @@ const $=id=>document.getElementById(id);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(2,'0');
 const KEY='siyami-v1';
-let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',body:null,waterGoal:8,waterLog:{},wml:{},wgoal:0,cup:250,bot:500,theme:'auto',palette:'dijla',hunger:null,quiz:null,journey:null,tw:0,alarm:{on:false,mode:'fixed',snooze:0},updatedAt:0,ft:{},deleted:{h:[],w:[]}};
+let S={plan:'16',start:null,hist:[],weights:[],favs:[],notif:{end:false,pre:false},fired:{},daily:'20:00',body:null,waterGoal:8,waterLog:{},wml:{},wgoal:0,cup:250,bot:500,theme:'auto',palette:'dijla',hunger:null,quiz:null,journey:null,tw:0,alarm:{on:false,mode:'fixed',snooze:0},updatedAt:0,wk:{},ft:{},deleted:{h:[],w:[]}};
 const DEF=JSON.stringify(S);
 try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);S=Object.assign(S,p);if(!p.palette)S.palette='sunset'}}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -526,7 +553,7 @@ function units(x){
  const m={};SCALARS.forEach(k=>{m[k]=JSON.stringify(k==='alarm'&&x.alarm?[x.alarm.on,x.alarm.mode]:x[k])});
  (x.hist||[]).forEach(e=>{m['hist:'+e.s]=JSON.stringify([e.e,e.g,e.h,e.d])});
  (x.weights||[]).forEach(e=>{m['weights:'+e.t]=JSON.stringify(e.v)});
- ['wml','waterLog'].forEach(k=>{for(const d in x[k]||{})m[k+':'+d]=JSON.stringify(x[k][d])});
+ ['wml','waterLog','wk'].forEach(k=>{for(const d in x[k]||{})m[k+':'+d]=JSON.stringify(x[k][d])});
  return m;
 }
 let snap=units(S);
@@ -775,7 +802,45 @@ function showView(v){
  document.querySelectorAll('.tabs button').forEach(t=>t.classList.toggle('on',t.dataset.v===v));
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  if(v==='weight')drawChart();window.scrollTo(0,0)}
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='recipes'&&!$('rdet').hidden)closeRecipe();showView(b.dataset.v)});
+/* ---- v0.22: workout tab. S.wk[day] = ids of the exercises finished that day ---- */
+const EX=[
+ {id:'squat',n:'سكوات على كرسي',sets:'٣ × ١٠',two:true,how:'اگعد على الكرسي ببطء وگوم، ظهرك مستقيم وإيديك لگدّام. استعمل كرسي ثابت ما يتحرك.'},
+ {id:'wall',n:'ضغط على الحايط',sets:'٣ × ١٠',two:true,how:'إيديك على الحايط بعرض الكتف. قرّب صدرك من الحايط وادفع ورا، وجسمك خط مستقيم.'},
+ {id:'bridge',n:'رفع الحوض',sets:'٣ × ١٢',two:true,how:'على ظهرك وركبك مطوية. ارفع الحوض، اثبت ثانية، ونزّل ببطء.'},
+ {id:'plank',n:'بلانك على الركب',sets:'٣ × ٢٠ ثانية',two:false,how:'على كوعك وركبك. خلّي ظهرك مستقيم ولا تحبس نفسك.'},
+ {id:'walk',n:'مشي سريع',sets:'١٠ دقايق',two:true,how:'خطوة أسرع من العادة، وتگدر تحچي وياها.'}
+];
+const exImg=(e,i)=>`ex/${e.id}${e.two?i:''}.webp`;
+let exCur=null,exFrame=0,exAnim=null,exTimer=null,exRun=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const exToday=()=>(S.wk&&S.wk[todayKey()])||[];
+function renderEx(){
+ const d=exToday(),n=EX.filter(e=>d.includes(e.id)).length;
+ $('exSum').textContent=n===EX.length?'عفية! خلّصت تمرين اليوم.':`جسم كامل · حوالي ٢٠ دقيقة · خلّصت ${ar(n)} من ${ar(EX.length)}`;
+ $('exItems').innerHTML=EX.map(e=>`<button type="button" class="exitem" data-ex="${e.id}"><img src="${exImg(e,1)}" alt="" loading="lazy"><span>${e.n}<small>${e.sets}</small></span><b>${d.includes(e.id)?'✓':''}</b></button>`).join('');
+ $('exWarn').hidden=!flagged();
+ if(exCur)$('exDone').textContent=d.includes(exCur.id)?'✓ خلّصته · دوس للإلغاء':'خلّصته';
+}
+function exShow(){$('exA').style.opacity=exFrame?0:1;$('exB').style.opacity=exFrame?1:0}
+function exMotion(){
+ clearInterval(exAnim);const e=exCur,on=!!e&&e.two;
+ $('exPlay').hidden=!on;$('exPlay').textContent=exRun?'إيقاف الحركة':'تشغيل الحركة';
+ if(on&&exRun)exAnim=setInterval(()=>{exFrame^=1;exShow()},e.id==='walk'?600:1500);
+}
+function exStop(){clearInterval(exAnim);clearInterval(exTimer);$('exCount').textContent=''}
+function exOpen(id){
+ exStop();exCur=EX.find(e=>e.id===id);if(!exCur)return;exFrame=0;
+ $('exName').textContent=exCur.n;$('exSets').textContent=exCur.sets;$('exHow').textContent=exCur.how;
+ $('exA').src=exImg(exCur,1);$('exB').src=exImg(exCur,2);$('exA').alt=exCur.n;
+ $('exList').hidden=true;$('exDet').hidden=false;exShow();exMotion();renderEx();$('exBack').scrollIntoView({block:'start'});
+}
+function exClose(){exStop();exCur=null;$('exDet').hidden=true;$('exList').hidden=false;renderEx()}
+$('exItems').addEventListener('click',e=>{const b=e.target.closest('button');if(b)exOpen(b.dataset.ex)});
+$('exBack').addEventListener('click',exClose);
+$('exPlay').addEventListener('click',()=>{exRun=!exRun;exMotion()});
+$('exRest').addEventListener('click',()=>{clearInterval(exTimer);const end=Date.now()+30000;const step=()=>{const n=Math.ceil((end-Date.now())/1000);$('exCount').textContent=n>0?ar(n):'يلا';if(n<=0)clearInterval(exTimer)};step();exTimer=setInterval(step,250)});
+$('exDone').addEventListener('click',()=>{if(!exCur)return;const id=exCur.id,d=exToday(),had=d.includes(id);
+ if(!S.wk)S.wk={};S.wk[todayKey()]=had?d.filter(x=>x!==id):d.concat(id);save();if(had)renderEx();else exClose()});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='recipes'&&!$('rdet').hidden)closeRecipe();if(exCur)exClose();else if(b.dataset.v==='ex')renderEx();showView(b.dataset.v)});
 
 /* ---- v0.4: edit start, reminders, iftar suggestions ---- */
 const localInput=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -1090,6 +1155,7 @@ function cleanImport(d){
  const dh=new Set(o.deleted.h),dw=new Set(o.deleted.w);
  o.hist=o.hist.filter(x=>!dh.has(x.s));o.weights=o.weights.filter(x=>!dw.has(x.t));
  o.updatedAt=num(d.updatedAt)?d.updatedAt:0;
+ if(d.wk&&typeof d.wk==='object')for(const[k,v]of Object.entries(d.wk).slice(-800))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&Array.isArray(v))o.wk[k]=Array.from(new Set(v.filter(x=>/^[a-z]{1,12}$/.test(x)))).slice(0,20);
  if(d.ft&&typeof d.ft==='object')for(const[k,v]of Object.entries(d.ft).slice(0,8000))if(/^[a-zA-Z]+(:[0-9-]+)?$/.test(k)&&num(v))o.ft[k]=v;
  return o;
 }
@@ -1502,7 +1568,7 @@ $('eForm').addEventListener('submit',e=>{e.preventDefault();
  S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast(adding?'انضاف الصيام':'تعدّل الصيام')});
 
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.21.0';
+const APP_VER='0.22.0';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){
@@ -1645,7 +1711,7 @@ function mergeState(L,Rm,adopt){
  const union=(k,f)=>{const m=new Map();older[k].forEach(x=>m.set(x[f],x));newer[k].forEach(x=>{if(!m.has(x[f])||!older_(k+':'+x[f]))m.set(x[f],x)});return Array.from(m.values())};
  o.hist=union('hist','s').filter(x=>!dh.has(x.s)).sort((a,b)=>b.s-a.s).slice(0,2000);
  o.weights=union('weights','t').filter(x=>!dw.has(x.t)).sort((a,b)=>b.t-a.t).slice(0,2000);
- ['waterLog','wml'].forEach(k=>{const m=Object.assign({},older[k],newer[k]);for(const d in older[k])if(older_(k+':'+d))m[d]=older[k][d];o[k]=m});
+ ['waterLog','wml','wk'].forEach(k=>{const m=Object.assign({},older[k],newer[k]);for(const d in older[k])if(older_(k+':'+d))m[d]=older[k][d];o[k]=m});
  /* the answers and their plan also go by the date they were given */
  const qAt=x=>x.quiz&&x.quiz.at||0;
  if(!adopt){const q=qAt(L)>qAt(Rm)?L:Rm;if(qAt(q)>qAt(o)){o.quiz=q.quiz;o.journey=q.journey;o.tw=q.tw;if(!o.body)o.body=q.body;if(!o.hunger)o.hunger=q.hunger}}
@@ -1661,7 +1727,7 @@ function ahead(doc){
  const r=doc.state&&doc.state.ft||{};for(const k in S.ft)if(S.ft[k]>(r[k]||0))return true;
  return false;
 }
-function renderAll(){renderQuizCard();renderSafe();renderCalc();applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick()}
+function renderAll(){renderEx();renderQuizCard();renderSafe();renderCalc();applyTheme();renderHunger();renderPlans();renderLog();renderW();renderRecipes();renderNotif();renderWater();$('dailyT').value=S.daily;renderAlarm();stgKey='';iftarKey='';tick()}
 /* first sign-in of an empty device: the account's settings win over whatever was tapped here before signing in */
 const SYNCED='siyami-synced';
 function freshDevice(){let u='';try{u=localStorage.getItem(SYNCED)||''}catch(e){}return !!cloudUser&&u!==cloudUser.uid&&!S.hist.length&&!(S.quiz&&S.quiz.at)&&!S.start}
@@ -1744,7 +1810,7 @@ $('acOutB').addEventListener('click',()=>{if(cloud)cloud.signOut().then(()=>toas
 
 /* start-up: each part runs on its own, so one failure doesn't blank the whole app */
 const safe=f=>{try{f()}catch(err){setTimeout(()=>{throw err})}};
-[renderQuizCard,renderAcct,renderAlarm,renderHunger,renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,renderCalc,renderSafe,tick].forEach(safe);
+[renderQuizCard,renderAcct,renderAlarm,renderHunger,renderPlans,renderLog,renderW,renderRecipes,renderNotif,renderWater,renderCalc,renderSafe,renderEx,tick].forEach(safe);
 setInterval(()=>safe(tick),1000);
 /* a brand-new visitor gets the welcome journey once; closing it keeps the card on the timer tab */
 safe(()=>{if(S.quiz||S.start||S.hist.length||S.weights.length||localStorage.getItem('siyami-ob'))return;localStorage.setItem('siyami-ob','1');qOpen()});

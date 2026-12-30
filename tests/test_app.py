@@ -1510,3 +1510,36 @@ def test_weight_typed_in_profile_goes_to_the_weight_log(page):
     assert page.locator("#wlist li").count() == 1
     page.click("#profEdit"); page.fill("#cW", "88"); page.click("#calc button")
     assert page.locator("#wlist li").count() == 1 and "٨٨" in page.inner_text("#wlist")
+
+
+def test_workout_tab_lists_five_and_remembers_done(page):
+    page.click(".tabs button[data-v=ex]")
+    assert page.locator(".exitem").count() == 5
+    page.click(".exitem[data-ex=squat]")
+    page.wait_for_function("document.querySelector('#exA').naturalWidth>0 && document.querySelector('#exB').naturalWidth>0")
+    page.click("#exRest")
+    assert page.inner_text("#exCount") == "٣٠"
+    page.click("#exDone")
+    assert "١ من ٥" in page.inner_text("#exSum")
+    page.reload()
+    page.click(".tabs button[data-v=ex]")
+    assert page.locator(".exitem[data-ex=squat] b").inner_text() == "✓"
+    assert "طبيب" in page.inner_text("#v-ex")
+
+
+def test_every_workout_picture_exists():
+    root = pathlib.Path(__file__).parent.parent / "ex"
+    names = ["plank"] + [f"{n}{i}" for n in ["squat", "wall", "bridge", "walk"] for i in (1, 2)]
+    assert all((root / f"{n}.webp").stat().st_size > 1000 for n in names)
+
+
+def test_workout_done_marks_reach_the_other_device():
+    with sync_playwright() as p:
+        a = device(p)
+        a.click(".tabs button[data-v=ex]"); a.click(".exitem[data-ex=wall]"); a.click("#exDone")
+        a.click(".tabs button[data-v=log]")
+        sign(a, new=True); expect(a.locator("#acSt")).to_contain_text("متزامن")
+        b = device(p, cloud_db(a)); sign(b); expect(b.locator("#acSt")).to_contain_text("متزامن")
+        b.click(".tabs button[data-v=ex]")
+        assert b.locator(".exitem[data-ex=wall] b").inner_text() == "✓" and b.errs == []
+        a._browser.close(); b._browser.close()
