@@ -1027,7 +1027,7 @@ def test_journey_summary_and_apply(page):
     assert st["weights"][0]["v"] == 95
     assert "الأسبوع ١" in page.locator("#quizCard").inner_text()
     page.click(".tabs button[data-v=weight]")
-    assert "باقيلك ١٥" in page.locator("#twLine").inner_text()
+    assert "باقي ١٥" in page.locator("#goalW").inner_text()
 
 def test_journey_keep_leaves_plan_and_water(page):
     journey(page)
@@ -1543,3 +1543,26 @@ def test_workout_done_marks_reach_the_other_device():
         b.click(".tabs button[data-v=ex]")
         assert b.locator(".exitem[data-ex=wall] b").inner_text() == "✓" and b.errs == []
         a._browser.close(); b._browser.close()
+
+
+def test_goal_bar_follows_the_weight_log(page):
+    page.click(".tabs button[data-v=weight]")
+    page.fill("#wIn", "95"); page.click("#wf button")
+    page.fill("#gIn", "80"); page.click("#gf button")
+    assert "٠٪" in page.inner_text("#goalW")
+    page.fill("#wIn", "89"); page.click("#wf button")          # the bar reads the log by itself
+    assert "٤٠٪" in page.inner_text("#goalW") and "عبرت" in page.inner_text("#goalW")
+    page.click(".tabs button[data-v=timer]")
+    assert "٤٠٪" in page.inner_text("#goalT")
+    page.click(".tabs button[data-v=weight]")
+    page.click("#wlist .del >> nth=0")                         # deleting a weigh-in moves it back
+    assert "٠٪" in page.inner_text("#goalW")
+    page.fill("#wIn", "79"); page.click("#wf button")
+    assert "١٠٠٪" in page.inner_text("#goalW") and "وصلت هدفك" in page.inner_text("#goalW")
+
+
+def test_goal_below_healthy_weight_is_refused(page):
+    page.click(".tabs button[data-v=weight]")
+    page.fill("#cAge", "30"); page.fill("#cH", "175"); page.fill("#cW", "90"); page.click("#calc button")
+    page.fill("#gIn", "50"); page.click("#gf button")
+    assert page.evaluate("(JSON.parse(localStorage.getItem('siyami-v1')).tw||0)") == 0

@@ -254,6 +254,7 @@ h2{font-size:22px;margin:26px 0 10px}
   <div class="times"><div><small>بداية الصيام</small><span class="num" id="tStart">—</span></div><div><small>موعد الفطور</small><span class="num" id="tEnd">—</span></div></div>
   <p class="qwarn" id="safeNote" role="note" hidden>حسب أجوبتك بالاختبار: لا تصوم قبل ما يوافق طبيبك. إذا عمرك أقل من ١٨ فالصيام ما يناسبك.</p>
   <button class="main" id="go">ابدأ الصيام</button>
+  <div class="goal" id="goalT" hidden></div>
   <div class="ed2"><button class="ghost" id="editStart" hidden>عدّل وقت البداية</button><button class="ghost" id="endAt" hidden>حدّد وقت الانتهاء</button></div>
   <form class="sform" id="endForm" hidden novalidate>
    <label for="endIn">متى انتهى صيامك؟</label>
@@ -429,6 +430,14 @@ h2{font-size:22px;margin:26px 0 10px}
 .wform button{background:var(--sun);color:var(--onsun);font-weight:600;padding:0 20px}
 .fig{position:relative;height:220px;background:var(--card);border-radius:18px;margin-top:14px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
+.goal{background:var(--card);border-radius:18px;padding:12px 14px;margin-top:12px;font-size:14px}
+.goal .gh{display:flex;justify-content:space-between;align-items:baseline}.goal .gh b{font-size:22px;color:var(--sunD)}
+.gbar{position:relative;height:14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin:8px 0 4px}
+.gbar i{position:absolute;right:0;top:0;bottom:0;background:var(--sunD);border-radius:8px}
+.gbar u{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
+.goal small{display:flex;justify-content:space-between;color:var(--mute)}.goal p{margin:6px 0 0}
+.goal form{display:flex;gap:8px;margin-top:8px}.goal form input{flex:1;min-width:0}
+.goal .ghost{margin-top:8px;background:var(--bg)}
 .wsum{display:flex;justify-content:space-between;margin-top:12px;font-size:15px}
 </style>
 <section class="view" id="v-weight">
@@ -436,7 +445,7 @@ h2{font-size:22px;margin:26px 0 10px}
  <form class="wform" id="wf"><input id="wIn" type="number" step="0.1" min="20" max="300" inputmode="decimal" placeholder="وزنك اليوم (كغ)" required><button>سجّل</button></form>
  <div class="fig"><svg id="chart"></svg></div>
  <div class="wsum" id="wsum"></div>
- <p class="twline" id="twLine" hidden></p>
+ <div class="goal" id="goalW" hidden></div>
  <p class="note" id="wavg"></p>
  <ul class="list" id="wlist"></ul>
  <h2 id="profTitle">ملفي وحاجتي اليومية</h2>
@@ -652,9 +661,31 @@ function renderW(){
  $('wlist').innerHTML=w.map((p,i)=>`<li><span>${esc(fmtD(p.t))}</span><b class="num">${ar(p.v)} كغ</b><button class="del" data-i="${i}" aria-label="حذف">×</button></li>`).join('');
  if(w.length>1){const diff=w[0].v-w[w.length-1].v;$('wsum').innerHTML=`<span>الحالي: <b class="num">${ar(w[0].v)} كغ</b></span><span class="${diff<=0?'ok':'no'} num">${diff<=0?'نزلت':'زدت'} ${ar(Math.abs(diff).toFixed(1))} كغ</span>`}
  else $('wsum').textContent='';
- const tl=$('twLine');tl.hidden=!(S.tw&&w[0]);if(!tl.hidden)tl.textContent=w[0].v<=S.tw?`وصلت هدفك (${ar(S.tw)} كغ)`:`هدفك ${ar(S.tw)} كغ · باقيلك ${ar((w[0].v-S.tw).toFixed(1))} كغ`;
+ renderGoal();
  renderWAvg();drawChart();
 }
+/* goal bar: the start is the oldest weigh-in, the current weight is the newest one in the log */
+let goalEdit=false;
+function goalBar(){
+ const w=S.weights,cur=w[0].v,start=w[w.length-1].v,tw=S.tw;
+ const done=cur<=tw,pct=done?100:start>tw?Math.max(0,Math.min(99,Math.floor((start-cur)/(start-tw)*100))):0;
+ const five=start*.95,mark=start>tw&&five>tw?Math.round((start-five)/(start-tw)*1000)/10:0,f=v=>ar(+v.toFixed(1)).replace('.','٫');
+ return `<div class="gh"><span>هدفك ${f(tw)} كغ</span><b class="num">${ar(pct)}٪</b></div><div class="gbar" role="progressbar" aria-label="تقدمك نحو الهدف" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i>${mark?`<u style="right:${mark}%"></u>`:''}</div><small><span>البداية ${f(start)}</span><span>الهدف ${f(tw)}</span></small><p>${done?'عفية! وصلت هدفك.':`${cur<start?`نزلت ${f(start-cur)} · `:''}باقي ${f(cur-tw)} كغ`}${mark&&!done&&cur<=five?' · عبرت أول محطة (٥٪)':''}</p>`;
+}
+function renderGoal(){
+ const t=$('goalT'),g=$('goalW'),has=!!(S.tw&&S.weights[0]),no=flagged();
+ t.hidden=no||!has;t.innerHTML=t.hidden?'':goalBar();
+ g.hidden=no;if(no){g.innerHTML='';return}
+ if(g.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+ const form='<form id="gf"><input id="gIn" type="number" step="0.5" min="30" max="300" inputmode="decimal" placeholder="الوزن الهدف (كغ)" required><button class="save">احفظ</button></form>';
+ g.innerHTML=has&&!goalEdit?goalBar()+'<button class="ghost" id="gEdit" type="button">غيّر الهدف</button>':(S.weights[0]?'<span>حدد وزنك الهدف</span>'+form:'<span>سجّل وزنك حتى يطلع شريط الهدف.</span>');
+}
+$('goalW').addEventListener('click',e=>{if(e.target.closest('#gEdit')){goalEdit=true;renderGoal();$('gIn').value=S.tw;$('gIn').focus()}});
+$('goalW').addEventListener('submit',e=>{e.preventDefault();const v=+parseFloat($('gIn').value).toFixed(1),h=prof().h;
+ if(!(v>=30&&v<=300))return;
+ if(h&&v/Math.pow(h/100,2)<18.5){toast('هذا الهدف أقل من الوزن الصحي لطولك');return}
+ S.tw=v;goalEdit=false;document.activeElement.blur();save();renderGoal();toast('انحفظ الهدف')});
+
 /* Compare weekly averages, not single readings. */
 function renderWAvg(){
  const now=Date.now(),D=864e5,avg=(a,b)=>{const v=S.weights.filter(p=>p.t>now-b*D&&p.t<=now-a*D).map(p=>p.v);return v.length?v.reduce((q,x)=>q+x,0)/v.length:0};
@@ -1568,7 +1599,7 @@ $('eForm').addEventListener('submit',e=>{e.preventDefault();
  S.hist.sort((a,b)=>b.s-a.s);save();closeEdit();renderLog();toast(adding?'انضاف الصيام':'تعدّل الصيام')});
 
 /* ---- v0.11: version + update check ---- */
-const APP_VER='0.22.0';
+const APP_VER='0.23.0';
 const vcmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const p=x[i]||0,q=y[i]||0;if(p!==q)return p>q?1:-1}return 0};
 let lastChk=0;
 async function checkUpdate(manual){
